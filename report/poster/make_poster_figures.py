@@ -111,7 +111,7 @@ def failure_modes(t, est, b, m, keep):
 
 
 def bands(panels, truth, name, unit):
-    fig, axes = plt.subplots(1, len(panels), figsize=(10.0, 11.0), sharey=True)
+    fig, axes = plt.subplots(1, len(panels), figsize=(10.0, 10.3), sharey=True)
     t = truth.dropna()
     order = t.sort_values().index
     rows = np.arange(len(order))

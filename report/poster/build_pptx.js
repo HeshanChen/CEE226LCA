@@ -102,9 +102,11 @@ function bigNumber(x, y, w, num, label, color) {
   T(x, y + BIG * 1.12 / 72 + 0.02, w, lh, label, { color: GRAY });
   return BIG * 1.12 / 72 + 0.08 + lh;
 }
-function rect(x, y, w, h, fill, line = null, lw = 2, name = "rect", round = false) {
+function rect(x, y, w, h, fill, line = null, lw = 2, name = "rect", round = false, dash = null) {
+  const ln = line ? { color: line, width: lw } : { color: fill, width: 0 };
+  if (dash) ln.dashType = dash;
   later(() => slide.addShape(round ? pres.shapes.ROUNDED_RECTANGLE : pres.shapes.RECTANGLE, { x, y, w, h, rectRadius: round ? 0.1 : undefined,
-    fill: { color: fill }, line: line ? { color: line, width: lw } : { color: fill, width: 0 }, objectName: name }));
+    fill: { color: fill }, line: ln, objectName: name }));
 }
 function seg(x1, y1, x2, y2, o = {}) {           // horizontal or vertical segment; arrowhead at (x2, y2) if o.head
   const line = { color: o.color || GRAY, width: o.width || 3 };
@@ -199,7 +201,16 @@ function drawLanes(x0, y0, w) {
   const LL = 2.25, X0 = x0 + LL, WL = w - LL;
   const xs = [0.1, 0.3, 0.5, 0.7, 0.9].map(f => X0 + WL * f);      // v1 | v2 & docs | v3 | v4 | whole building
   const tileW = 3.25, tileH = 1.02;
-  const lanes = [["Literature", 1.6], ["Prompt", 4.15], ["Analyses", 1.6], ["Held-out\nscore", 3.3]];
+  const lanes = [["Literature", 1.55], ["Prompt", 3.95], ["Analyses", 1.55], ["Held-out\nscore", 3.2]];
+  // zones: the enclosure is the study, the whole building an extension
+  const zl = xs[0] - tileW / 2, zr = xs[3] + tileW / 2, xd = (zr + xs[4] - tileW / 2) / 2;
+  T(zl, y0, zr - zl, 0.5, "ENCLOSURE A1–A3 · main study", { bold: true, color: CARD, align: "center", valign: "bottom" });
+  seg(zl, y0 + 0.62, zr, y0 + 0.62, { color: CARD, width: 4 });
+  seg(zl, y0 + 0.62, zl, y0 + 0.8, { color: CARD, width: 4 });
+  seg(zr, y0 + 0.62, zr, y0 + 0.8, { color: CARD, width: 4 });
+  T(xs[4] - tileW / 2 - 0.2, y0, tileW + 0.4, 0.5, "WHOLE BUILDING · extension", { color: VC.WB, align: "center", valign: "bottom", italic: true });
+  seg(xs[4] - tileW / 2, y0 + 0.62, xs[4] + tileW / 2, y0 + 0.62, { color: VC.WB, width: 2.5, dash: "dash" });
+  y0 += 0.95;
   const ly = []; let y = y0;
   lanes.forEach(([name, h], i) => {
     ly.push([y, h]);
@@ -208,6 +219,7 @@ function drawLanes(x0, y0, w) {
     y += h + 0.12;
   });
   const yEnd = y - 0.12;
+  seg(xd, y0 - 0.1, xd, yEnd, { color: VC.WB, width: 2.5, dash: "dash" });
   const [yL, hL] = ly[0], [yP, hP] = ly[1], [yA, hA] = ly[2], [yS, hS] = ly[3];
   const yc = yP + hP / 2, off = 1.22;
   const tile = (cx, cy, label, colr, dead = false, mark = "") => {
@@ -236,7 +248,7 @@ function drawLanes(x0, y0, w) {
   tile(xs[0], yc, "v1 · plain", VC.v1);
   tile(xs[2], yc, "v3 · literature numbers", VC.v3);
   tile(xs[3], yc, "v4 · literature + benchmark", VC.v4);
-  tile(xs[4], yc, "whole building", VC.WB);
+  tile(xs[4], yc, "whole building", VC.WB, true);
   T(xf + 0.12, yc - 0.55, 2.2, 0.45, "back to v1", { color: MUTED, italic: true });
   // literature lane -> prompt lane
   [[1, "4 whole papers", yc - off - tileH / 2], [2, "EPD + CLF numbers", yc - tileH / 2], [3, "25 facts: PNNL, DOE, XPS rules", yc - tileH / 2]].forEach(([i, text, yto]) => {
@@ -244,7 +256,7 @@ function drawLanes(x0, y0, w) {
     seg(xs[i], yL + hL - 0.16, xs[i], yto, { color: GRAY, width: 3, head: true });
   });
   // analyses lane -> prompt lane
-  [[1, "error analysis of 876 answers", yc + off + tileH / 2], [2, "feature study · outliers · ceiling", null], [3, "benchmark by use (dev set)", yc + tileH / 2],
+  [[1, "error analysis of 876 answers", yc + off + tileH / 2], [2, "feature study · outliers · ceiling", null], [3, "benchmark by\nbuilding type", yc + tileH / 2],
     [4, "mass route\n= mass × F", yc + tileH / 2]].forEach(([i, text, yto]) => {
     note(xs[i], yA, hA, text);
     if (yto !== null) seg(xs[i], yA + 0.16, xs[i], yto, { color: GRAY, width: 3, head: true });
@@ -257,13 +269,13 @@ function drawLanes(x0, y0, w) {
   // held-out score lane: columns
   const base = yS + hS - 0.2, maxH = hS - 1.15, scale = maxH / 60;
   const bars = [[xs[0], 20.5, 19.5, VC.v1], [xs[1] - 0.9, 15.9, 15.8, VC.docs], [xs[1] + 0.9, 18.2, 15.1, VC.v2],
-    [xs[2], 26.1, 25.0, VC.v3], [xs[3], 35.2, 32.2, VC.v4], [xs[4], 56.8, 53.4, VC.WB]];
+    [xs[2], 26.1, 25.0, VC.v3], [xs[3], 35.2, 32.2, VC.v4], [xs[4], 56.8, 53.4, VC.WB, "C9BCE0"]];
   const cy28 = base - 28.4 * scale;
   seg(xs[0] - 1.1, cy28, xs[3] + 0.62, cy28, { color: GRAY, width: 2, dash: "dash" });
   T(xs[3] + 0.68, cy28 - 0.25, 1.7, 0.5, "constant", { color: GRAY, valign: "middle", italic: true });
-  bars.forEach(([cx, v, a, colr]) => {
+  bars.forEach(([cx, v, a, colr, fillc]) => {
     const bw = 1.0, bh = v * scale;
-    rect(cx - bw / 2, base - bh, bw, bh, colr, null, 0, "bar");
+    rect(cx - bw / 2, base - bh, bw, bh, fillc || colr, fillc ? colr : null, fillc ? 2 : 0, "bar", false, fillc ? "dash" : null);
     T(cx - 0.85, base - bh - 0.92, 1.7, 0.44, `${v.toFixed(1)}%`, { bold: true, color: colr, align: "center", valign: "bottom", fill: LANE });
     T(cx - 0.85, base - bh - 0.48, 1.7, 0.42, `(${a.toFixed(1)})`, { color: MUTED, align: "center", valign: "bottom", fill: LANE });
   });
@@ -275,18 +287,20 @@ function drawLanes(x0, y0, w) {
 c = cols.R;
 section(c, "Results");
 {
-  const half = (c.cw - 0.3) / 2, y0 = c.y;
-  const a = bigNumber(c.cx, y0, half, "35.2%", "enclosure, v4, held-out (all 292: 32.2%)", VC.v4);
-  const b = bigNumber(c.cx + half + 0.3, y0, half, "56.8%", "whole building, held-out (all 292: 53.4%)", VC.WB);
-  c.y = y0 + Math.max(a, b) + 0.2;
+  const y0 = c.y;
+  const a = bigNumber(c.cx, y0, c.cw, "35.2%", "enclosure, final prompt v4: held-out hits (v1: 20.5%; all 292: 32.2%)", VC.v4);
+  c.y = y0 + a + 0.25;
+  T(c.cx, c.y, c.cw, 0.75, "Whole building (extension): 56.8%", { fs: MID, bold: true, color: VC.WB, face: THEME.headFontFace });
+  c.y += 0.78;
+  para(c, "held-out; all 292: 53.4%; model alone 46.6%", { color: GRAY });
 }
-para(c, "Held-out: 88 buildings that no table was fitted on. One constant for every building scores 28%; a model trained on the data 26–34%.", { color: GRAY });
-para(c, "**Whole building, stages A–C**", { color: VC.WB, gap: 0.08 });
+para(c, "Held-out: 88 buildings no table was fitted on. One constant scores 28%; a trained model 26–34%.", { color: GRAY });
+para(c, "**Extension: whole building, stages A–C**", { color: VC.WB, gap: 0.08 });
 image(c, "poster_bands_wholebuilding.png", "Band figure for the whole building: model alone versus model plus mass route and benchmark");
-para(c, "All 292 buildings by reference (dot); bar = estimate ±20%, purple = hit. A more tightly fitted version reaches 60.3%, in-sample.", { color: GRAY });
+para(c, "All 292 by reference (dot); bar = estimate ±20%, purple = hit. A tighter fit reaches 60.3%, in-sample.", { color: GRAY });
 {
   const lines = ["**M = mass_total ÷ floor area × F**", "F (kgCO₂e/kg): concrete 0.37 · steel 0.49 · wood 0.47",
-    "**FINAL = 0.2 A + 0.5 M + 0.3 B**", "A: model's own estimate · B: benchmark by use × structure",
+    "**FINAL = 0.2 A + 0.5 M + 0.3 B**", "A: model's own estimate · B: benchmark by building type",
     "e.g. steel hospital: 39,350 t / 25,000 m² = 1,574 kg/m² → M = 771; A = 500, B = 521 → FINAL 642 (reference 722, a hit)"];
   const hh = lines.reduce((s, l) => s + nlines(l, TXT, c.cw - 0.5) * TXT * 1.3 / 72, 0) + 0.4;
   rect(c.cx, c.y, c.cw, hh, "FFFFFF", VC.WB, 2.5, "formula box", true);
