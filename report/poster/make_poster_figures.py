@@ -29,11 +29,11 @@ OUT = Path(__file__).resolve().parent / "figs"
 OUT.mkdir(exist_ok=True)
 RUNS = {"v1": "20261104_baseline-innate", "v2": "20261104_prompt-v2", "v3": "20261104_prompt-v3",
         "v4": "20261116_prompt-v4"}
-COL = {"v1": "#2A78D6", "v2": "#EDA100", "v3": "#E04F39", "v4": "#175E54", "v5": "#8C1515"}
+COL = {"v1": "#E0928C", "v2": "#A8A5A0", "v3": "#BE433C", "v4": "#8C1515", "v5": "#5E0E0E"}   # cardinal ramp; dead end gray
 NAME = {"v1": "v1 · plain prompt", "v2": "v2 · method advice", "v3": "v3 · literature numbers",
         "v4": "v4 · literature + benchmark", "v5": "v5 · fitted tables"}
 INK, INK2, GRID, OFF = "#1A1A1A", "#4D4F53", "#E4E1DC", "#C9C6C1"
-INSIDE, OUTSIDE = "#175E54", "#B1040E"
+INSIDE, OUTSIDE = "#17616B", "#C9C6C1"   # whole building: teal hits, gray misses
 plt.rcParams.update({"font.family": "DejaVu Sans", "axes.edgecolor": INK2, "axes.labelcolor": INK,
                      "xtick.color": INK2, "ytick.color": INK2})
 
@@ -46,7 +46,7 @@ def save(fig, name):
 
 def scatter(t, est):
     keys = ["v1", "v3", "v4"]
-    fig, axes = plt.subplots(1, 3, figsize=(21.0, 7.0), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(21.0, 9.4), sharey=True)
     lo, hi = 0.4, 800
     bins = [0, 25, 50, 100, 200, 1e9]
     for ax, k in zip(axes, keys):
@@ -55,7 +55,7 @@ def scatter(t, est):
         x = np.array([lo, hi])
         ax.fill_between(x, x / 1.2, x / 0.8, color=COL[k], alpha=0.13, linewidth=0, zorder=1)
         ax.plot(x, x, color=INK2, linewidth=1.2, zorder=2)
-        ax.scatter(t[~inside], e[~inside], s=34, color=OFF, edgecolor="white", linewidth=0.4, zorder=3)
+        ax.scatter(t[~inside], e[~inside], s=34, color="#D9D6D0", edgecolor="white", linewidth=0.4, zorder=3)
         ax.scatter(t[inside], e[inside], s=40, color=COL[k], edgecolor="white", linewidth=0.4, zorder=4)
         g = pd.cut(t, bins)
         mx, my = np.exp(np.log(t).groupby(g).median()), np.exp(np.log(e).groupby(g).median())
@@ -111,7 +111,7 @@ def failure_modes(t, est, b, m, keep):
 
 
 def bands(panels, truth, name, unit):
-    fig, axes = plt.subplots(1, len(panels), figsize=(8.4, 8.2), sharey=True)
+    fig, axes = plt.subplots(1, len(panels), figsize=(8.4, 10.4), sharey=True)
     t = truth.dropna()
     order = t.sort_values().index
     rows = np.arange(len(order))
@@ -121,7 +121,7 @@ def bands(panels, truth, name, unit):
         hit = ((t.loc[order] >= lo) & (t.loc[order] <= hi)).to_numpy()
         for inside, col in [(False, OUTSIDE), (True, INSIDE)]:
             msk = hit == inside
-            ax.barh(rows[msk], (hi - lo).to_numpy()[msk], left=lo.to_numpy()[msk], height=0.9, color=col, alpha=0.28,
+            ax.barh(rows[msk], (hi - lo).to_numpy()[msk], left=lo.to_numpy()[msk], height=0.9, color=col, alpha=0.35 if inside else 0.45,
                     linewidth=0, zorder=1)
             ax.scatter(e.to_numpy()[msk], rows[msk], marker="|", s=14, color=col, linewidths=1.0, zorder=2)
         ax.scatter(t.loc[order].to_numpy(), rows, s=5, color=INK, zorder=3, linewidths=0)
