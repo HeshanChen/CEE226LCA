@@ -101,15 +101,15 @@ function callout(c, t) {
 function table(c, rows) {
   const data = rows.map((r, i) => r.map((cell, j) => ({
     text: cell,
-    options: { fontSize: i === 0 ? 24 : 28, bold: i === 0 || r[0].startsWith("v4"), align: j === 0 ? "left" : "right",
+    options: { fontSize: i === 0 ? 22 : 26, bold: i === 0 || r[0].startsWith("v4"), align: j === 0 ? "left" : "right",
       color: i === 0 ? C.text2 : (r[0].startsWith("v4") ? C.accent1 : C.text1),
       border: [{ type: "none" }, { type: "none" }, { pt: i === 0 ? 3 : 1.5, color: i === 0 ? "4D4F53" : "D9D6D0" }, { type: "none" }],
       margin: [6, 6, 6, 6] } })));
   data.slice(1).forEach((r, i) => {          // coloured dot per version
     const key = rows[i + 1][0].slice(0, 2);
-    r[0].text = [{ text: "● ", options: { color: VC[key], fontSize: 28 } }, { text: rows[i + 1][0], options: { fontSize: 28, bold: key === "v4", color: key === "v4" ? C.accent1 : C.text1 } }];
+    r[0].text = [{ text: "● ", options: { color: VC[key], fontSize: 26 } }, { text: rows[i + 1][0], options: { fontSize: 26, bold: key === "v4", color: key === "v4" ? C.accent1 : C.text1 } }];
   });
-  const cw = [4.2, 2.3, 1.9, 2.3, 1.9, 2.27];
+  const cw = [5.6, 2.05, 1.8, 2.05, 1.45, 1.92];
   slide.addTable(data, { x: c.x, y: c.y, w: COLW, colW: cw, rowH: 0.62 });
   c.y += 0.62 * rows.length + 0.3;
 }
@@ -194,10 +194,10 @@ function drawMethod(x0, y0, w, hAvail) {
   const rows = [
     { k: "v1", t: "**Plain prompt**, innate knowledge", s: "Found: all pulled toward ~55 · HFC-XPS never considered · envelope area guessed", v: "20.5%", a: "19.5%" },
     { k: "v2", dead: true, t: "**+ scope, step-by-step take-off, named materials**", s: "Advice repeated but not applied: dropped, back to v1", v: "18.2%", a: "15.1%" },
-    { k: "D", dead: true, t: "**v1 + 4 envelope documents in context**", s: "Long documents did not help: dropped, back to v1", v: "15.9%", a: "15.8%" },
-    { k: "v3", t: "**+ sourced component numbers** where the model picks them", s: "HFC-XPS convention, per-envelope check · still near one constant (27%)", v: "26.1%", a: "25.0%" },
+    { k: "D", dead: true, lit: true, t: "**Literature as whole documents in context**", s: "whole-building papers → 4 envelope documents: worse, dropped", v: "15.9%", a: "15.8%" },
+    { k: "v3", lit: true, t: "**Literature distilled into the prompt**", s: "numbers from EPDs and CLF baselines, given where the model picks them", v: "26.1%", a: "25.0%" },
     { k: "side" },
-    { k: "v4", t: "**Own take-off 50% + benchmark by use 50%** (final)", s: "benchmark and weights from the development buildings only", v: "35.2%", a: "32.2%" },
+    { k: "v4", lit: true, t: "**Literature take-off 50% + benchmark 50%** (final)", s: "+ 25 feature-keyed facts · benchmark from the development buildings", v: "35.2%", a: "32.2%" },
     { k: "WB", t: "**Same loop on the whole building, A–C**", s: "model alone 46.6% → + mass route + benchmark (tables from development buildings)", v: "56.8%", a: "53.4%" }];
   const rowH = (y0 + hAvail - (yB + 0.65)) / rows.length;
   const sx = x0 + 0.62, pillW = 2.35, cardR = x0 + w - pillW - 0.2;
@@ -226,7 +226,12 @@ function drawMethod(x0, y0, w, hAvail) {
       seg(nx, y - rowH / 2 + 0.02, sx + 0.08, y - rowH / 2 + 0.02, { color: "8F8C87", width: 3, head: true });
     }
     rbox(cx0, y - ch / 2, cardR - cx0, ch, dead ? "FFFFFF" : "F4F1EE", dead ? "C9C6C1" : null, "card " + r.k);
-    tx(cx0 + 0.2, y - ch / 2 + 0.05, cardR - cx0 - 0.35, ch * 0.5, r.t, { fs: 23, color: dead ? "4D4F53" : C.text1, valign: "bottom" });
+    const tagW = r.lit ? 1.75 : 0;
+    tx(cx0 + 0.2, y - ch / 2 + 0.05, cardR - cx0 - 0.35 - tagW, ch * 0.5, r.t, { fs: 23, color: dead ? "4D4F53" : C.text1, valign: "bottom" });
+    if (r.lit) {
+      rbox(cardR - tagW - 0.1, y - ch / 2 + 0.1, tagW, 0.38, dead ? "8F8C87" : "4D4F53", null, "literature tag " + r.k);
+      tx(cardR - tagW - 0.1, y - ch / 2 + 0.1, tagW, 0.38, "LITERATURE", { fs: 14, bold: true, color: "FFFFFF", align: "center" });
+    }
     tx(cx0 + 0.2, y + 0.04, cardR - cx0 - 0.35, ch * 0.46, r.s, { fs: 19, color: "4D4F53", italic: dead, valign: "top" });
     node(nx, y, 0.42, VC[r.k], r.k === "WB" ? "WB" : r.k);
     rbox(cardR + 0.2, y - ch / 2, pillW, ch, dead ? "E4E1DC" : VC[r.k], null, "pill " + r.k);
@@ -247,9 +252,9 @@ bullets(c, ["**HFC-blown XPS is never considered**: mentioned in 0.6% of answers
 image(c, "poster_failure_modes.png", "Failure modes by prompt version (median estimate / reference by group, 262 buildings without the outliers). v3 removes most of the bias in each group; v4 brings every group close to 1×.",
   "Failure modes by prompt version");
 h2(c, "Pulling the points onto the line");
-image(c, "poster_scatter.png", "Estimate vs reference, all 292 buildings (diagonal = perfect, band = ±20%; coloured = inside the band, black line = median per reference bin). v3 bends the median line toward the diagonal (slope 0.46 → 0.59); v4 centres the cloud on it and puts the most buildings inside the band (19.5% → 32.2%), at the price of a flatter top end.",
+image(c, "poster_scatter.png", "Estimate vs reference, all 292 buildings (diagonal = perfect, band = ±20%; coloured = inside the band, black line = median per reference bin). The literature numbers of v3 bend the median line toward the diagonal (slope 0.46 → 0.59); v4 centres the cloud on it and puts the most buildings inside the band (19.5% → 32.2%), at the price of a flatter top end.",
   "Estimate versus reference for prompts v1, v3 and v4");
-callout(c, "**Lesson.** Qualitative advice in a prompt is repeated but not applied. Numbers at the step where the model picks them move the estimate.");
+callout(c, "**Lesson.** Literature works when it is distilled into the prompt: numbers and facts at the step where the model picks them (v3, v4). Whole documents in the context, or general advice, made the estimates worse.");
 
 // ---- column 3: results --------------------------------------------------------------------
 c = cols[2];
@@ -260,8 +265,8 @@ h3(c, "Enclosure prompts (3 runs each)");
 table(c, [["Prompt", "Held-out 88", "All 292", "|log| med.", "Bias", "CV"],
   ["v1 plain", "20.5%", "19.5%", "0.456", "0.75", "19.0%"],
   ["v2 method", "18.2%", "15.1%", "0.563", "0.67", "13.8%"],
-  ["v3 sourced numbers", "26.1%", "25.0%", "0.426", "0.86", "12.5%"],
-  ["v4 + benchmark", "35.2%", "32.2%", "0.370", "0.98", "5.3%"]]);
+  ["v3 literature numbers", "26.1%", "25.0%", "0.426", "0.86", "12.5%"],
+  ["v4 literature + benchmark", "35.2%", "32.2%", "0.370", "0.98", "5.3%"]]);
 para(c, "|log| med., bias and CV on all 292. One constant for every building covers 28.4% of the held-out buildings; a model trained on the data reaches 26–34% in cross-validation.", 21, C.text2);
 h3(c, "Whole building, stages A–C");
 {
@@ -278,7 +283,7 @@ h3(c, "Whole building, stages A–C");
 }
 h2(c, "Takeaways");
 bullets(c, ["**Errors are structured**: compression and blind spots (HFC-XPS). Reading the model's reasoning shows which fix to make.",
-  "**Numbers, not advice**: sourced numbers at the step where the model picks them help; general advice and long documents did not.",
+  "**Literature, distilled**: whole documents in context made the estimates worse; the same kind of literature, distilled into numbers and facts in the prompt, is the basis of v3 and of v4's take-off (held-out 20.5% → 26.1% → 35.2%).",
   "**The features set the ceiling** for the enclosure (one constant 28%, a trained model 26–34%); v4 reaches it. Going further needs the wall and insulation assembly.",
   "**The whole building is easier**: the material mass carries the estimate, but mass_total is unknown at early design."], true, 28);
 

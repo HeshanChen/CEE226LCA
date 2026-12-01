@@ -30,8 +30,8 @@ OUT.mkdir(exist_ok=True)
 RUNS = {"v1": "20261104_baseline-innate", "v2": "20261104_prompt-v2", "v3": "20261104_prompt-v3",
         "v4": "20261116_prompt-v4"}
 COL = {"v1": "#2A78D6", "v2": "#EDA100", "v3": "#E04F39", "v4": "#175E54", "v5": "#8C1515"}
-NAME = {"v1": "v1 · plain prompt", "v2": "v2 · method advice", "v3": "v3 · sourced numbers",
-        "v4": "v4 · + benchmark by use", "v5": "v5 · fitted tables"}
+NAME = {"v1": "v1 · plain prompt", "v2": "v2 · method advice", "v3": "v3 · literature numbers",
+        "v4": "v4 · literature + benchmark", "v5": "v5 · fitted tables"}
 INK, INK2, GRID, OFF = "#1A1A1A", "#4D4F53", "#E4E1DC", "#C9C6C1"
 INSIDE, OUTSIDE = "#175E54", "#B1040E"
 plt.rcParams.update({"font.family": "DejaVu Sans", "axes.edgecolor": INK2, "axes.labelcolor": INK,
