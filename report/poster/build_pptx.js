@@ -314,11 +314,12 @@ para(c, "All 292 by reference (dot); bar = estimate ±20%, purple = hit. A tight
   });
   c.y += hh + 0.2;
 }
-section(c, "Takeaways");
-bullets(c, ["**Errors are structured**: compression and material blind spots.",
-  "**Literature works when distilled** into numbers at the decision step, not as whole papers.",
-  "**The features set a ceiling** near a third; going further needs the wall and insulation assembly.",
-  "**The whole building is easier**: the material mass carries the estimate."], { numbered: true });
+section(c, "Takeaway");
+para(c, "**Can an LLM estimate embodied carbon? Not on its own; with the right prompt, about as well as early-design features allow.** "
+  + "A plain prompt hits one building in five, worse than one constant for all. Literature distilled into numbers plus a benchmark "
+  + "by building type lift it to one in three, as good as a model trained on the data. It still pulls unusual buildings toward the "
+  + "typical one: the features do not describe the wall assemblies. Given the material mass, the whole building passes half. "
+  + "So: a first estimate, not a substitute for an LCA.");
 console.log("right content ends", c.y.toFixed(2));
 close(c, LIMIT);
 
