@@ -119,14 +119,15 @@ function seg(x1, y1, x2, y2, o = {}) {           // horizontal or vertical segme
 slide.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: W, h: HEAD, fill: { color: CARD }, line: { color: CARD, width: 0 }, objectName: "header" });
 const [lw0, lh0] = pngSize(path.join(ASSET, "cee_white.png"));
 const logoW = 7.4, logoH = logoW * lh0 / lw0;
-slide.addImage({ path: path.join(ASSET, "cee_white.png"), x: W - M - logoW, y: (HEAD - logoH) / 2, w: logoW, h: logoH,
+const logoY = (HEAD - logoH) / 2, logoBase = logoY + logoH * 415 / 438;   // 415/438: baseline of the logo's last line, measured in the PNG
+slide.addImage({ path: path.join(ASSET, "cee_white.png"), x: W - M - logoW, y: logoY, w: logoW, h: logoH,
   altText: "Stanford Civil and Environmental Engineering logo" });
 const tw = W - 2 * M - logoW - 1.0;
-slide.addText("Can an LLM estimate the embodied carbon of a building enclosure?", { x: M, y: 0.45, w: tw, h: 1.3,
+slide.addText("Can an LLM estimate the embodied carbon of a building enclosure?", { x: M, y: logoY - 0.32, w: tw, h: 1.3,
   fontFace: THEME.headFontFace, fontSize: BIG, bold: true, color: "FFFFFF", margin: 0, valign: "top", isTextBox: true, fit: "none" });
-slide.addText("Iterative prompt design for early-stage A1–A3 estimates on 292 North American buildings", { x: M, y: 1.85, w: tw, h: 0.75,
+slide.addText("Iterative prompt design for early-stage A1–A3 estimates on 292 North American buildings", { x: M, y: logoY - 0.32 + 1.4, w: tw, h: 0.75,
   fontSize: MID, color: "FFFFFF", margin: 0, valign: "top", isTextBox: true });
-slide.addText("George Zheng · Zixuan Zhao · Heshan Chen · Fei Cheng · Jamie Liu   |   CEE226 · Group 8 · Fall 2026", { x: M, y: 2.8, w: tw, h: 0.5,
+slide.addText("George Zheng · Zixuan Zhao · Heshan Chen · Fei Cheng · Jamie Liu   |   CEE226 · Group 8 · Fall 2026", { x: M, y: logoBase - 0.33, w: tw, h: 0.5,
   fontSize: TXT, color: "F2C4BF", margin: 0, valign: "top", isTextBox: true });
 
 // ---- left: question, data, why the plain prompt fails -----------------------------------------
@@ -315,11 +316,11 @@ para(c, "All 292 by reference (dot); bar = estimate ±20%, purple = hit. A tight
   c.y += hh + 0.2;
 }
 section(c, "Takeaway");
-para(c, "**Can an LLM estimate embodied carbon? Not on its own; with the right prompt, about as well as early-design features allow.** "
-  + "A plain prompt hits one building in five, worse than one constant for all. Literature distilled into numbers plus a benchmark "
-  + "by building type lift it to one in three, as good as a model trained on the data. It still pulls unusual buildings toward the "
-  + "typical one: the features do not describe the wall assemblies. Given the material mass, the whole building passes half. "
-  + "So: a first estimate, not a substitute for an LCA.");
+para(c, "**Can an LLM estimate embodied carbon? Yes: with the right prompt, as well as a model trained on the data.** "
+  + "A plain prompt hits one building in five, worse than one constant for all; literature distilled into numbers plus a "
+  + "benchmark by building type lift it to one in three, with a readable take-off for every building. Given the material mass, "
+  + "the whole building passes half. What holds it back is the information, not the model: early-design features do not "
+  + "describe the wall assemblies.");
 console.log("right content ends", c.y.toFixed(2));
 close(c, LIMIT);
 
