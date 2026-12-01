@@ -3,11 +3,10 @@
 make_poster_figures.py - figures sized for the 48 x 36 in poster (fonts readable at poster scale).
 
 Writes report/poster/figs/:
-  poster_scatter.png        enclosure: estimate vs reference for v1, v3, v4, v5, with the median per reference bin
-  poster_failure_modes.png  enclosure: median estimate / reference by group, cleaned set (no outliers), v1-v5
-  poster_bands_enclosure.png      enclosure band figure: v1 (plain) vs v5 (final)
+  poster_scatter.png        enclosure: estimate vs reference for v1, v3, v4, with the median per reference bin
+  poster_failure_modes.png  enclosure: median estimate / reference by group, cleaned set (no outliers), v1-v4
   poster_bands_wholebuilding.png  whole building band figure: model alone vs model + mass route + benchmark (wb5)
-The most fitted whole-building version (wb6) is deliberately not drawn.
+The fitted versions (enclosure v5, whole building wb6) are deliberately not drawn: v4 is the final enclosure prompt.
 """
 import sys
 from pathlib import Path
@@ -29,7 +28,7 @@ from wb_study import parts as wb_parts  # noqa: E402
 OUT = Path(__file__).resolve().parent / "figs"
 OUT.mkdir(exist_ok=True)
 RUNS = {"v1": "20261104_baseline-innate", "v2": "20261104_prompt-v2", "v3": "20261104_prompt-v3",
-        "v4": "20261116_prompt-v4", "v5": "20261116_prompt-v5"}
+        "v4": "20261116_prompt-v4"}
 COL = {"v1": "#2A78D6", "v2": "#EDA100", "v3": "#E04F39", "v4": "#175E54", "v5": "#8C1515"}
 NAME = {"v1": "v1 · plain prompt", "v2": "v2 · method advice", "v3": "v3 · sourced numbers",
         "v4": "v4 · + benchmark by use", "v5": "v5 · fitted tables"}
@@ -46,8 +45,8 @@ def save(fig, name):
 
 
 def scatter(t, est):
-    keys = ["v1", "v3", "v4", "v5"]
-    fig, axes = plt.subplots(1, 4, figsize=(14.6, 4.5), sharey=True)
+    keys = ["v1", "v3", "v4"]
+    fig, axes = plt.subplots(1, 3, figsize=(14.6, 5.0), sharey=True)
     lo, hi = 0.4, 800
     bins = [0, 25, 50, 100, 200, 1e9]
     for ax, k in zip(axes, keys):
@@ -105,7 +104,7 @@ def failure_modes(t, est, b, m, keep):
     ax.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=16)
     ax.set_ylim(len(rows) - 0.5, -0.5)
     ax.set_xlabel("Median estimate / reference (1× = unbiased); 262 buildings without the 30 outliers", fontsize=14)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.45, 1.13), ncol=5, frameon=False, fontsize=14, handletextpad=0.2,
+    ax.legend(loc="upper center", bbox_to_anchor=(0.45, 1.13), ncol=4, frameon=False, fontsize=14, handletextpad=0.2,
               columnspacing=1.0)
     fig.tight_layout()
     save(fig, "poster_failure_modes")
@@ -152,8 +151,6 @@ def main():
     est = {k: estimates(r) for k, r in RUNS.items()}
     scatter(t, est)
     failure_modes(t, est, b, m, keep)
-    bands([("v1 · plain prompt", est["v1"]), ("v5 · final prompt", est["v5"])], t, "poster_bands_enclosure",
-          "Enclosure A1–A3, kgCO$_2$e/m$^2$")
     W = wb_truth(t.index)
     P = wb_parts("20261116_wholebuilding-wb5").groupby("project_index")
     bands([("Model alone", P.A.mean()), ("+ mass route + benchmark", P.mid.mean())], W, "poster_bands_wholebuilding",

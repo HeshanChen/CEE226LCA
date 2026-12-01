@@ -101,13 +101,13 @@ function callout(c, t) {
 function table(c, rows) {
   const data = rows.map((r, i) => r.map((cell, j) => ({
     text: cell,
-    options: { fontSize: i === 0 ? 24 : 28, bold: i === 0 || r[0].startsWith("v5"), align: j === 0 ? "left" : "right",
-      color: i === 0 ? C.text2 : (r[0].startsWith("v5") ? C.accent1 : C.text1),
+    options: { fontSize: i === 0 ? 24 : 28, bold: i === 0 || r[0].startsWith("v4"), align: j === 0 ? "left" : "right",
+      color: i === 0 ? C.text2 : (r[0].startsWith("v4") ? C.accent1 : C.text1),
       border: [{ type: "none" }, { type: "none" }, { pt: i === 0 ? 3 : 1.5, color: i === 0 ? "4D4F53" : "D9D6D0" }, { type: "none" }],
       margin: [6, 6, 6, 6] } })));
   data.slice(1).forEach((r, i) => {          // coloured dot per version
     const key = rows[i + 1][0].slice(0, 2);
-    r[0].text = [{ text: "● ", options: { color: VC[key], fontSize: 28 } }, { text: rows[i + 1][0], options: { fontSize: 28, bold: key === "v5", color: key === "v5" ? C.accent1 : C.text1 } }];
+    r[0].text = [{ text: "● ", options: { color: VC[key], fontSize: 28 } }, { text: rows[i + 1][0], options: { fontSize: 28, bold: key === "v4", color: key === "v4" ? C.accent1 : C.text1 } }];
   });
   const cw = [4.2, 2.3, 1.9, 2.3, 1.9, 2.27];
   slide.addTable(data, { x: c.x, y: c.y, w: COLW, colW: cw, rowH: 0.62 });
@@ -156,7 +156,7 @@ slide.addText([{ text: "Error analysis and prompt design for early-stage estimat
 // ---- column 1: question, data, method ----------------------------------------------------
 let c = cols[0];
 h2(c, "Question");
-para(c, "Envelope choices lock in much of a building's embodied carbon at schematic design, before any LCA exists. Can an LLM, given only 48 early-stage features, estimate the **enclosure's cradle-to-gate (A1–A3) embodied carbon**, and the course's **whole-building (A–C)** target? Which prompt design makes it better?", 28);
+para(c, "Envelope choices lock in much of a building's embodied carbon at schematic design, before any LCA exists. Can an LLM, given only 48 early-stage features, estimate the **enclosure's cradle-to-gate (A1–A3) embodied carbon**, and that of the **whole building (A–C)**? Which prompt design makes it better?", 28);
 h2(c, "Data & ground truth");
 bullets(c, ["292 US/Canadian projects (Benke et al., Sci. Data 2025): 928k material rows and 48 early-stage features each.",
   "Ground truth: OmniClass **Shell – Enclosure**, stage **A1–A3**, kgCO₂e per m² floor (median 78, range 0.5–514). HFC-blown XPS insulation alone is 15.5% of it.",
@@ -190,22 +190,21 @@ function drawMethod(x0, y0, w, hAvail) {
 
   // Part B: what each turn changed
   const yB = ry + 0.6;
-  tx(x0, yB, w, 0.5, "**What each turn changed** (enclosure coverage within ±20%, all 292 buildings)", { fs: 26, color: C.text1 });
+  tx(x0, yB, w, 0.5, "**What each turn changed** (share within ±20% on 88 held-out buildings; all 292 in small print)", { fs: 25, color: C.text1 });
   const rows = [
-    { k: "v1", t: "**Plain prompt**, innate knowledge", s: "Found: all pulled toward ~55 · HFC-XPS never considered · envelope area guessed", v: "19.5%" },
-    { k: "v2", dead: true, t: "**+ scope, step-by-step take-off, named materials**", s: "Advice repeated but not applied: dropped, back to v1", v: "15.1%" },
-    { k: "D", dead: true, t: "**v1 + 4 envelope documents in context**", s: "Long documents did not help: dropped, back to v1", v: "15.8%" },
-    { k: "v3", t: "**+ sourced component numbers** where the model picks them", s: "HFC-XPS convention, per-envelope check · still below one constant (27%)", v: "25.0%" },
+    { k: "v1", t: "**Plain prompt**, innate knowledge", s: "Found: all pulled toward ~55 · HFC-XPS never considered · envelope area guessed", v: "20.5%", a: "19.5%" },
+    { k: "v2", dead: true, t: "**+ scope, step-by-step take-off, named materials**", s: "Advice repeated but not applied: dropped, back to v1", v: "18.2%", a: "15.1%" },
+    { k: "D", dead: true, t: "**v1 + 4 envelope documents in context**", s: "Long documents did not help: dropped, back to v1", v: "15.9%", a: "15.8%" },
+    { k: "v3", t: "**+ sourced component numbers** where the model picks them", s: "HFC-XPS convention, per-envelope check · still near one constant (27%)", v: "26.1%", a: "25.0%" },
     { k: "side" },
-    { k: "v4", t: "**Own take-off 50% + benchmark by use 50%**", s: "weights searched on the development set · 35.2% on 88 held-out buildings", v: "32.2%" },
-    { k: "v5", t: "**Tables fitted to the reference data** (course instruction)", s: "in-sample · 38.5% without the 30 outliers", v: "35.6%" },
-    { k: "WB", t: "**Same loop on the whole building, A–C** (course target)", s: "model alone 44.5% → + mass route + benchmark", v: "53.4%" }];
+    { k: "v4", t: "**Own take-off 50% + benchmark by use 50%** (final)", s: "benchmark and weights from the development buildings only", v: "35.2%", a: "32.2%" },
+    { k: "WB", t: "**Same loop on the whole building, A–C**", s: "model alone 46.6% → + mass route + benchmark (tables from development buildings)", v: "56.8%", a: "53.4%" }];
   const rowH = (y0 + hAvail - (yB + 0.65)) / rows.length;
   const sx = x0 + 0.62, pillW = 2.35, cardR = x0 + w - pillW - 0.2;
   const yc = i => yB + 0.65 + rowH * i + rowH / 2;
   // spine: v1 -> v3 -> v4 -> v5 solid, v5 -> whole building dashed
-  seg(sx, yc(0), sx, yc(6), { color: "4D4F53", width: 7 });
-  seg(sx, yc(6), sx, yc(7), { color: "4D4F53", width: 5, dash: "dash" });
+  seg(sx, yc(0), sx, yc(5), { color: "4D4F53", width: 7 });
+  seg(sx, yc(5), sx, yc(6), { color: "4D4F53", width: 5, dash: "dash" });
   rows.forEach((r, i) => {
     const y = yc(i), ch = rowH - 0.2;
     if (r.k === "side") {
@@ -231,7 +230,8 @@ function drawMethod(x0, y0, w, hAvail) {
     tx(cx0 + 0.2, y + 0.04, cardR - cx0 - 0.35, ch * 0.46, r.s, { fs: 19, color: "4D4F53", italic: dead, valign: "top" });
     node(nx, y, 0.42, VC[r.k], r.k === "WB" ? "WB" : r.k);
     rbox(cardR + 0.2, y - ch / 2, pillW, ch, dead ? "E4E1DC" : VC[r.k], null, "pill " + r.k);
-    tx(cardR + 0.2, y - ch / 2, pillW, ch, (dead ? "✗ " : "") + r.v, { fs: 30, bold: true, color: dead ? "4D4F53" : "FFFFFF", align: "center", face: THEME.headFontFace });
+    tx(cardR + 0.2, y - ch / 2 + 0.06, pillW, ch * 0.6, (dead ? "✗ " : "") + r.v, { fs: 32, bold: true, color: dead ? "4D4F53" : "FFFFFF", align: "center", face: THEME.headFontFace, valign: "bottom" });
+    tx(cardR + 0.2, y + ch * 0.12, pillW, ch * 0.36, "all 292: " + r.a, { fs: 16, color: dead ? "4D4F53" : "FFFFFF", align: "center", valign: "top" });
   });
 }
 
@@ -244,42 +244,43 @@ bullets(c, ["**HFC-blown XPS is never considered**: mentioned in 0.6% of answers
   "**Envelope area**: estimates are 0.81 of the reference when it is given, 0.65 when the model has to guess it.",
   "**Curtain-wall tail** and **renovations** scoped too narrowly.",
   "The intensity per m² of envelope drives the error (r = −0.79), and **no feature describes the wall assembly**."], true, 28);
-image(c, "poster_failure_modes.png", "Failure modes by prompt version (median estimate / reference by group, 262 buildings without the outliers). v3 removes most of the bias in each group; v4 and v5 bring every group close to 1×.",
+image(c, "poster_failure_modes.png", "Failure modes by prompt version (median estimate / reference by group, 262 buildings without the outliers). v3 removes most of the bias in each group; v4 brings every group close to 1×.",
   "Failure modes by prompt version");
 h2(c, "Pulling the points onto the line");
-image(c, "poster_scatter.png", "Estimate vs reference for four prompts (diagonal = perfect, band = ±20%; coloured = inside the band, black line = median per reference bin). v3 bends the median line toward the diagonal (slope 0.46 → 0.59); v4 and v5 centre the cloud on it and put the most buildings inside the band (19.5% → 35.6%), at the price of a flatter top end.",
-  "Estimate versus reference for prompts v1, v3, v4 and v5");
+image(c, "poster_scatter.png", "Estimate vs reference, all 292 buildings (diagonal = perfect, band = ±20%; coloured = inside the band, black line = median per reference bin). v3 bends the median line toward the diagonal (slope 0.46 → 0.59); v4 centres the cloud on it and puts the most buildings inside the band (19.5% → 32.2%), at the price of a flatter top end.",
+  "Estimate versus reference for prompts v1, v3 and v4");
 callout(c, "**Lesson.** Qualitative advice in a prompt is repeated but not applied. Numbers at the step where the model picks them move the estimate.");
 
 // ---- column 3: results --------------------------------------------------------------------
 c = cols[2];
 h2(c, "Results");
-stats(c, [["35.6%", "enclosure, v5 (38.5% without the 30 outliers)"], ["53.4%", "whole building (model alone 44.5%; course 34–46%)"], ["35.2%", "88 held-out buildings, v4"]], 2.35);
-para(c, "Share of buildings within ±20% of the reference LCA. v5 and the whole-building tables are fitted to the reference data (in-sample, as the course asked); v4's benchmark never saw the held-out buildings.", 22, C.text2);
+stats(c, [["20.5%", "enclosure, plain prompt v1 (all 292: 19.5%)"], ["35.2%", "enclosure, final prompt v4 (all 292: 32.2%)"], ["56.8%", "whole building (all 292: 53.4%)"]], 2.35);
+para(c, "Share of the 88 held-out buildings whose reference LCA lies within ±20% of the estimate; all 292 buildings in brackets. The benchmark tables were fitted on the other 204 buildings only (whole building: recomputed from the run\'s answers with such tables).", 22, C.text2);
+h3(c, "Enclosure prompts (3 runs each)");
+table(c, [["Prompt", "Held-out 88", "All 292", "|log| med.", "Bias", "CV"],
+  ["v1 plain", "20.5%", "19.5%", "0.456", "0.75", "19.0%"],
+  ["v2 method", "18.2%", "15.1%", "0.563", "0.67", "13.8%"],
+  ["v3 sourced numbers", "26.1%", "25.0%", "0.426", "0.86", "12.5%"],
+  ["v4 + benchmark", "35.2%", "32.2%", "0.370", "0.98", "5.3%"]]);
+para(c, "|log| med., bias and CV on all 292. One constant for every building covers 28.4% of the held-out buildings; a model trained on the data reaches 26–34% in cross-validation.", 21, C.text2);
+h3(c, "Whole building, stages A–C");
 {
-  const hw = (COLW - 0.4) / 2, y0 = c.y;
-  h3(c, "Every building, sorted by its reference value");
-  const y1 = c.y;
-  image(c, "poster_bands_enclosure.png", "Enclosure A1–A3: v1 plain prompt vs v5 final prompt.", "Band figure for the enclosure, v1 versus v5", 1, PFIG, hw, c.x);
-  const ya = c.y;
-  c.y = y1;
-  image(c, "poster_bands_wholebuilding.png", "Whole building A–C: the model alone vs model + mass route + benchmark.", "Band figure for the whole building", 1, PFIG, hw, c.x + hw + 0.4);
-  c.y = Math.max(c.y, ya);
+  const iw = 8.8, gx = c.x + iw + 0.4, gw = COLW - iw - 0.4, y0 = c.y;
+  image(c, "poster_bands_wholebuilding.png", null, "Band figure for the whole building: model alone versus model plus mass route and benchmark", 1, PFIG, iw, c.x);
+  const yImg = c.y;
+  c.y = y0 + 0.2;
+  bullets(c, ["All 292 buildings, sorted by reference value. Bar = estimate ±20%, dot = reference, green = inside.",
+    "**Model alone**: 46.6% of the held-out buildings (all 292: 44.5%).",
+    "**+ mass route + benchmark**: 56.8% held-out (all 292: 53.4%). Mass route = material mass × carbon per kg.",
+    "Course reference results: 34–46%.",
+    "A more tightly fitted version (typical range by material mass) reaches 60.3% on all buildings, in-sample."], false, 22, gw, gx);
+  c.y = Math.max(c.y, yImg);
 }
-para(c, "Bar = estimate ±20%; dot = reference LCA; green = inside the band, red = outside.", 21, C.text2);
-h3(c, "Enclosure prompts (292 buildings, 3 runs each)");
-table(c, [["Prompt", "Coverage", "RMSE", "|log| med.", "Bias", "CV"],
-  ["v1 plain", "19.5%", "79.7", "0.456", "0.75", "19.0%"],
-  ["v2 method", "15.1%", "81.0", "0.563", "0.67", "13.8%"],
-  ["v3 sourced numbers", "25.0%", "76.0", "0.426", "0.86", "12.5%"],
-  ["v4 + benchmark", "32.2%", "73.0", "0.370", "0.98", "5.3%"],
-  ["v5 fitted*", "35.6%", "71.3", "0.320", "1.07", "5.0%"]]);
-para(c, "* fitted to the reference data (in-sample). A more tightly fitted whole-building version (typical range by material mass) reaches 60.3%, also in-sample.", 22, C.text2);
 h2(c, "Takeaways");
 bullets(c, ["**Errors are structured**: compression and blind spots (HFC-XPS). Reading the model's reasoning shows which fix to make.",
   "**Numbers, not advice**: sourced numbers at the step where the model picks them help; general advice and long documents did not.",
-  "**The features set the ceiling** for the enclosure: one constant covers 27%, a model trained on the data 26–34%; going further needs the wall and insulation assembly.",
-  "**The whole building is easier**: the material mass carries the estimate (44.5% → 53.4%), but mass_total is unknown at early design."], true, 28);
+  "**The features set the ceiling** for the enclosure (one constant 28%, a trained model 26–34%); v4 reaches it. Going further needs the wall and insulation assembly.",
+  "**The whole building is easier**: the material mass carries the estimate, but mass_total is unknown at early design."], true, 28);
 
 // ---- footer --------------------------------------------------------------------------
 slide.addText("Data: Benke et al. (2025) Sci. Data 12, doi:10.1038/s41597-025-05216-0 (CC BY 4.0). Intensities: CLF North American Material Baselines 2023/2025, PCI, Kawneer and RDH EPDs; stock facts: PNNL and DOE prototypes. Model: Claude Opus 5.5 (medium effort), Claude Code subagents. Prompts: see the printed sheet. Code and model answers: github.com/HeshanChen/CEE226LCA",
