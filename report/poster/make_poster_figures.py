@@ -83,7 +83,7 @@ def failure_modes(t, est, b, m, keep):
             ("Cold zones 5–8", cz.str.match(r"Zone [5-8]")), ("Warm zones 1–3", cz.str.match(r"Zone [1-3]")),
             ("Envelope area given", m.bldg_therm_env_area.notna()), ("Envelope area not given", m.bldg_therm_env_area.isna())]
     keys = list(RUNS)
-    fig, ax = plt.subplots(figsize=(11.6, 9.6))
+    fig, ax = plt.subplots(figsize=(11.6, 8.7))
     ax.grid(True, axis="x", color=GRID, linewidth=0.7, zorder=0)
     ax.spines[["top", "right", "left"]].set_visible(False)
     off = np.linspace(-0.3, 0.3, len(keys))
@@ -111,7 +111,7 @@ def failure_modes(t, est, b, m, keep):
 
 
 def bands(panels, truth, name, unit):
-    fig, axes = plt.subplots(1, len(panels), figsize=(9.0, 11.0), sharey=True)
+    fig, axes = plt.subplots(1, len(panels), figsize=(10.0, 11.0), sharey=True)
     t = truth.dropna()
     order = t.sort_values().index
     rows = np.arange(len(order))

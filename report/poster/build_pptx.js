@@ -149,7 +149,7 @@ bullets(c, ["**HFC-blown XPS never considered**, yet 15.5% of all enclosure carb
 para(c, "**Where enclosure carbon comes from** (share of all A1–A3)", { color: SECRED, gap: 0.05 });
 image(c, "poster_composition.png", "Share of enclosure A1-A3 carbon by material group; XPS insulation alone is 15.5 percent");
 para(c, "**Failure modes by version**", { color: SECRED, gap: 0.08 });
-image(c, "poster_failure_modes.png", "Median estimate over reference by group for prompt versions v1 to v4", { w: c.cw * 0.9 });
+image(c, "poster_failure_modes.png", "Median estimate over reference by group for prompt versions v1 to v4");
 para(c, "Median estimate / reference by group, 262 buildings without outliers; v4 brings every group close to 1×.", { color: GRAY });
 console.log("left content ends", c.y.toFixed(2));
 close(c, LIMIT);
@@ -282,7 +282,7 @@ section(c, "Results");
 }
 para(c, "Held-out: 88 buildings that no table was fitted on. One constant for every building scores 28%; a model trained on the data 26–34%.", { color: GRAY });
 para(c, "**Whole building, stages A–C**", { color: VC.WB, gap: 0.08 });
-image(c, "poster_bands_wholebuilding.png", "Band figure for the whole building: model alone versus model plus mass route and benchmark", { w: c.cw * 0.9 });
+image(c, "poster_bands_wholebuilding.png", "Band figure for the whole building: model alone versus model plus mass route and benchmark");
 para(c, "All 292 buildings by reference (dot); bar = estimate ±20%, purple = hit. A more tightly fitted version reaches 60.3%, in-sample.", { color: GRAY });
 {
   const lines = ["**M = mass_total ÷ floor area × F**", "F (kgCO₂e/kg): concrete 0.37 · steel 0.49 · wood 0.47",
