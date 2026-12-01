@@ -29,11 +29,11 @@ OUT = Path(__file__).resolve().parent / "figs"
 OUT.mkdir(exist_ok=True)
 RUNS = {"v1": "20261104_baseline-innate", "v2": "20261104_prompt-v2", "v3": "20261104_prompt-v3",
         "v4": "20261116_prompt-v4"}
-COL = {"v1": "#E0928C", "v2": "#A8A5A0", "v3": "#BE433C", "v4": "#8C1515", "v5": "#5E0E0E"}   # cardinal ramp; dead end gray
+COL = {"v1": "#2E6DB4", "v2": "#E0A100", "v3": "#1F8A70", "v4": "#8C1515", "v5": "#5E0E0E"}   # distinct hues, v4 = cardinal
 NAME = {"v1": "v1 · plain prompt", "v2": "v2 · method advice", "v3": "v3 · literature numbers",
         "v4": "v4 · literature + benchmark", "v5": "v5 · fitted tables"}
 INK, INK2, GRID, OFF = "#1A1A1A", "#4D4F53", "#E4E1DC", "#C9C6C1"
-INSIDE, OUTSIDE = "#17616B", "#C9C6C1"   # whole building: teal hits, gray misses
+INSIDE, OUTSIDE = "#6B4C9A", "#C9C6C1"   # whole building: purple hits, gray misses
 plt.rcParams.update({"font.family": "DejaVu Sans", "axes.edgecolor": INK2, "axes.labelcolor": INK,
                      "xtick.color": INK2, "ytick.color": INK2})
 
@@ -63,16 +63,16 @@ def scatter(t, est):
         ax.scatter(mx, my, s=150, color=COL[k], edgecolor=INK, linewidth=2.2, zorder=6)
         ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(lo, hi); ax.set_ylim(lo, hi)
         ticks = [1, 10, 100]
-        ax.set_xticks(ticks, [str(v) for v in ticks], fontsize=18); ax.set_yticks(ticks, [str(v) for v in ticks], fontsize=18)
+        ax.set_xticks(ticks, [str(v) for v in ticks], fontsize=21); ax.set_yticks(ticks, [str(v) for v in ticks], fontsize=21)
         ax.minorticks_off()
         ax.grid(True, color=GRID, linewidth=0.7, zorder=0)
         ax.spines[["top", "right"]].set_visible(False)
         slope = float(np.polyfit(np.log(t), np.log(e), 1)[0])
-        ax.set_title(NAME[k], loc="left", fontsize=24, fontweight="bold", color=COL[k])
+        ax.set_title(NAME[k], loc="left", fontsize=26, fontweight="bold", color=COL[k])
         ax.text(0.04, 0.97, f"{100 * inside.mean():.1f}% inside ±20%\nslope {slope:.2f}", transform=ax.transAxes,
-                va="top", fontsize=20, color=INK)
-        ax.set_xlabel("Reference LCA, kgCO$_2$e/m$^2$", fontsize=18)
-    axes[0].set_ylabel("LLM estimate, kgCO$_2$e/m$^2$", fontsize=18)
+                va="top", fontsize=23, color=INK)
+        ax.set_xlabel("Reference LCA, kgCO$_2$e/m$^2$", fontsize=21)
+    axes[0].set_ylabel("LLM estimate, kgCO$_2$e/m$^2$", fontsize=21)
     fig.tight_layout(w_pad=1.2)
     save(fig, "poster_scatter")
 
@@ -95,23 +95,23 @@ def failure_modes(t, est, b, m, keep):
             ax.hlines(ri + off[ki], 1, r, color=COL[k], linewidth=2.2, alpha=0.55, zorder=2)
             ax.scatter(r, ri + off[ki], s=150, color=COL[k], edgecolor="white", linewidth=1.4, zorder=3,
                        label=NAME[k] if ri == 0 else None)
-        ax.text(1.48, ri, f"n = {len(idx)}", va="center", fontsize=16, color=INK2)
+        ax.text(1.46, ri, f"n = {len(idx)}", va="center", fontsize=19, color=INK2)
     ax.axvline(1, color=INK, linewidth=1.4, zorder=1)
     ax.set_xscale("log")
-    ax.set_xticks([0.6, 0.8, 1, 1.25], ["0.6×", "0.8×", "1×", "1.25×"], fontsize=18)
+    ax.set_xticks([0.6, 0.8, 1, 1.25], ["0.6×", "0.8×", "1×", "1.25×"], fontsize=21)
     ax.minorticks_off()
     ax.set_xlim(0.5, 1.62)
-    ax.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=20)
+    ax.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=22)
     ax.set_ylim(len(rows) - 0.5, -0.5)
-    ax.set_xlabel("Median estimate / reference (1× = unbiased)", fontsize=18)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.38, 1.17), ncol=2, frameon=False, fontsize=18, handletextpad=0.2,
+    ax.set_xlabel("Median estimate / reference (1× = unbiased)", fontsize=21)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.36, 1.19), ncol=2, frameon=False, fontsize=21, handletextpad=0.2,
               columnspacing=1.2)
     fig.tight_layout()
     save(fig, "poster_failure_modes")
 
 
 def bands(panels, truth, name, unit):
-    fig, axes = plt.subplots(1, len(panels), figsize=(8.4, 10.4), sharey=True)
+    fig, axes = plt.subplots(1, len(panels), figsize=(9.0, 11.0), sharey=True)
     t = truth.dropna()
     order = t.sort_values().index
     rows = np.arange(len(order))
@@ -131,17 +131,41 @@ def bands(panels, truth, name, unit):
         x1 = max(hi.max(), t.max()) * 1.15
         ax.set_xlim(x0, x1)
         ticks = [v for v in (1, 10, 100, 1000) if x0 <= v <= x1]
-        ax.set_xticks(ticks, [f"{v:,}" for v in ticks], fontsize=14)
+        ax.set_xticks(ticks, [f"{v:,}" for v in ticks], fontsize=17)
         ax.minorticks_off()
         ax.set_ylim(-1, n)
         ax.set_yticks([])
         ax.spines[["top", "right", "left"]].set_visible(False)
         ax.grid(axis="x", color=GRID, linewidth=0.6, zorder=0)
-        ax.set_title(f"{title}\n{100 * k / n:.1f}% inside ±20%", loc="left", fontsize=17, color=INK)
-        ax.set_xlabel(unit, fontsize=14)
-    axes[0].set_ylabel(f"{len(order)} buildings, sorted by reference", fontsize=14)
+        ax.set_title(f"{title}\n{100 * k / n:.1f}% inside ±20%", loc="left", fontsize=19, color=INK)
+        ax.set_xlabel(unit, fontsize=17)
+    axes[0].set_ylabel(f"{len(order)} buildings, sorted by reference", fontsize=17)
     fig.tight_layout(w_pad=0.8)
     save(fig, name)
+
+
+def composition(t, area, b):
+    """Share of all enclosure A1-A3 GWP by material group, XPS highlighted (poster version)."""
+    groups = ["Insulation", "Aluminum", "Windows and frames", "Concrete", "Glazing", "Steel", "Cladding", "Masonry"]
+    tot = {g: float((b[f"{g} [kgCO2e/m2]"] * area.reindex(b.index)).sum()) for g in groups}
+    allg = [c for c in b.columns if c.endswith("[kgCO2e/m2]") and c != "XPS [kgCO2e/m2]"]
+    total = float(sum((b[c] * area.reindex(b.index)).sum() for c in allg))
+    xps = float((b["XPS [kgCO2e/m2]"] * area.reindex(b.index)).sum()) / total * 100
+    share = {g: tot[g] / total * 100 for g in groups}
+    fig, ax = plt.subplots(figsize=(10.8, 3.9))
+    ys = np.arange(len(groups))
+    ax.barh(ys, [share[g] for g in groups], color="#C9C6C1", height=0.72, zorder=2)
+    ax.barh(0, xps, color="#8C1515", height=0.72, zorder=3)
+    ax.text(xps / 2, 0, f"XPS {xps:.1f}%", color="white", va="center", ha="center", fontsize=19, fontweight="bold", zorder=4)
+    for y, g in zip(ys, groups):
+        ax.text(share[g] + 0.4, y, f"{share[g]:.1f}%", va="center", fontsize=19, color=INK)
+    ax.set_yticks(ys, ["Windows & frames" if g == "Windows and frames" else g for g in groups], fontsize=19)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 31)
+    ax.set_xticks([])
+    ax.spines[["top", "right", "bottom"]].set_visible(False)
+    fig.tight_layout()
+    save(fig, "poster_composition")
 
 
 def main():
@@ -151,6 +175,7 @@ def main():
     est = {k: estimates(r) for k, r in RUNS.items()}
     scatter(t, est)
     failure_modes(t, est, b, m, keep)
+    composition(t, area, b)
     W = wb_truth(t.index)
     P = wb_parts("20261116_wholebuilding-wb5").groupby("project_index")
     bands([("Model alone", P.A.mean()), ("+ mass route + benchmark", P.mid.mean())], W, "poster_bands_wholebuilding",

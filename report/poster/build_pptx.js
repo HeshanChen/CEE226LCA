@@ -1,10 +1,11 @@
 // build_pptx.js - the conference poster as an editable one-slide PowerPoint (48 x 36 in).
 // Layout: slim cardinal header (CEE lockup only); three columns, the centre one widest and holding the
-// research story (one loop per prompt version, and the estimates pulled onto the line). Context and
-// diagnosis on the left, results and supporting figures on the right. Section headings are numbered
-// cardinal blocks.
-// Colour system: a cardinal ramp marks the enclosure versions (v1 light -> v4 dark), gray marks dead ends,
-// misses and baselines, teal marks the whole building. Figures from make_poster_figures.py use the same.
+// research story. Every section is a lighter-red title block over a faint panel; the last panel of each
+// column runs to the same bottom line.
+// Type: exactly three sizes - 80 pt (poster title, key numbers), 40 pt (section titles, subtitle, key
+// finding), 25 pt (everything else).
+// Colours: one hue per prompt version (v1 blue, v2 amber, v3 green, v4 cardinal), purple for the whole
+// building, gray for dead ends and misses. The figures from make_poster_figures.py use the same hues.
 // The prompts are printed separately (report/poster/prompt_handout.pdf).
 // Run: NODE_PATH=<dir with pptxgenjs,jszip> PPTX_SKILL=<pptx skill dir> node report/poster/build_pptx.js
 const path = require("path");
@@ -15,13 +16,15 @@ const PFIG = path.resolve(__dirname, "figs");
 const ASSET = path.resolve(__dirname, "assets");
 
 const THEME = { name: "Stanford Cardinal", headFontFace: "Cambria", bodyFontFace: "Arial",
-  colors: { dk1: "1A1A1A", lt1: "FFFFFF", dk2: "4D4F53", lt2: "F4F1EE", accent1: "8C1515", accent2: "B1040E",
-            accent3: "17616B", accent4: "E0928C", accent5: "BE433C", accent6: "820000", hlink: "8C1515", folHlink: "820000" } };
-const CARD = "8C1515", INK = "1A1A1A", GRAY = "4D4F53", MUTED = "8F8C87", HAIR = "D9D6D0", TEAL = "17616B";
-const VC = { v1: "E0928C", v2: "B8B5B0", docs: "B8B5B0", v3: "BE433C", v4: "8C1515", WB: TEAL };
+  colors: { dk1: "1A1A1A", lt1: "FFFFFF", dk2: "4D4F53", lt2: "F7F2EF", accent1: "8C1515", accent2: "B5403B",
+            accent3: "2E6DB4", accent4: "E0A100", accent5: "1F8A70", accent6: "6B4C9A", hlink: "8C1515", folHlink: "820000" } };
+const CARD = "8C1515", SECRED = "B5403B", PANEL = "F8F3F0", LANE = "FFFFFF", INK = "1A1A1A", GRAY = "4D4F53", MUTED = "8F8C87", HAIR = "D9D6D0";
+const VC = { v1: "2E6DB4", v2: "E0A100", docs: "8F8C87", v3: "1F8A70", v4: "8C1515", WB: "6B4C9A" };
+const BIG = 80, MID = 40, TXT = 25;              // the only three type sizes
 
-const W = 48, H = 36, M = 0.9, GAP = 0.85, HEAD = 4.25, TOP = HEAD + 0.6, LIMIT = H - 1.0;
-const LW = 11.5, RW = 11.5, CW = W - 2 * M - 2 * GAP - LW - RW;
+const W = 48, H = 36, M = 0.9, GAP = 0.8, HEAD = 4.25, TOP = HEAD + 0.55, LIMIT = H - 1.05;
+const LW = 11.6, RW = 11.6, CW = W - 2 * M - 2 * GAP - LW - RW;
+const SEC_H = 0.95, PAD = 0.38, SGAP = 0.4;
 
 const pres = new pptxgen();
 pres.defineLayout({ name: "POSTER", width: W, height: H });
@@ -32,7 +35,9 @@ pres.author = "CEE226 Group 8";
 const slide = pres.addSlide();
 slide.background = { color: "FFFFFF" };
 
-// ---- helpers ------------------------------------------------------------------------------
+// ---- deferred drawing: panels first, content on top ------------------------------------------
+const OPS = [];
+const later = fn => OPS.push(fn);
 function pngSize(file) { const b = fs.readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; }
 function runs(s, base = {}) {
   return s.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map(p => {
@@ -44,226 +49,280 @@ function nlines(text, fs, w) {
   const per = Math.floor((w * 72) / (fs * 0.53));
   return text.split("\n").reduce((n, p) => n + Math.max(1, Math.ceil(p.replace(/\*\*/g, "").length / per)), 0);
 }
-const cols = { L: { x: M, y: TOP, w: LW }, C: { x: M + LW + GAP, y: TOP, w: CW }, R: { x: M + LW + GAP + CW + GAP, y: TOP, w: RW } };
+function col(x, w) { return { x, w, y: TOP, cx: x + PAD, cw: w - 2 * PAD, cur: null }; }
+const cols = { L: col(M, LW), C: col(M + LW + GAP, CW), R: col(M + LW + GAP + CW + GAP, RW) };
+const SECS = [];
 let SEC = 0;
-function section(c, t) {                       // numbered cardinal block
-  SEC += 1;
-  const h = 0.98;
-  slide.addShape(pres.shapes.RECTANGLE, { x: c.x, y: c.y, w: c.w, h, fill: { color: CARD }, line: { color: CARD, width: 0 }, objectName: "section " + t });
-  slide.addText([{ text: String(SEC).padStart(2, "0") + "   ", options: { color: "F2C4BF", bold: true } }, { text: t, options: { color: "FFFFFF", bold: true } }],
-    { x: c.x + 0.32, y: c.y, w: c.w - 0.6, h, fontFace: THEME.headFontFace, fontSize: 42, margin: 0, valign: "middle", isTextBox: true, objectName: "section title " + t });
-  c.y += h + 0.38;
+function section(c, t) {
+  close(c);
+  const s = { c, t, n: ++SEC, yTitle: c.y, yBody: c.y + SEC_H };
+  c.cur = s; SECS.push(s);
+  c.y = s.yBody + PAD;
 }
-function h3(c, t, fs = 30, color = INK) {
-  const h = nlines(t, fs, c.w) * fs * 1.2 / 72;
-  slide.addText(runs(t, { fontSize: fs, color, bold: true }), { x: c.x, y: c.y, w: c.w, h, margin: 0, valign: "top", isTextBox: true });
-  c.y += h + 0.15;
+function close(c, yEnd) {
+  if (!c.cur) return;
+  c.cur.yEnd = yEnd !== undefined ? yEnd : c.y + PAD - 0.2;
+  c.y = c.cur.yEnd + SGAP;
+  c.cur = null;
 }
-function para(c, t, fs = 28, color = INK, w = c.w, x = c.x) {
-  const h = nlines(t, fs, w) * fs * 1.28 / 72 + 0.08;
-  slide.addText(runs(t, { fontSize: fs, color }), { x, y: c.y, w, h, margin: 0, valign: "top", isTextBox: true, lineSpacingMultiple: 1.05 });
-  c.y += h + 0.2;
+function T(x, y, w, h, content, o = {}) {      // text box (deferred)
+  const fs = o.fs || TXT;
+  const body = typeof content === "string" ? runs(content, { fontSize: fs, color: o.color || INK, bold: !!o.bold, italic: !!o.italic }) : content;
+  later(() => slide.addText(body, { x, y, w, h, margin: o.margin !== undefined ? o.margin : 0, valign: o.valign || "top", align: o.align || "left",
+    isTextBox: true, fontFace: o.face, lineSpacingMultiple: o.ls || 1.05, fill: o.fill ? { color: o.fill } : undefined, objectName: o.name || "text" }));
 }
-function bullets(c, items, { fs = 27, numbered = false, w = c.w, x = c.x, gap = 0.16 } = {}) {
+function para(c, t, o = {}) {
+  const fs = o.fs || TXT, w = o.w || c.cw, x = o.x || c.cx;
+  const h = nlines(t, fs, w) * fs * 1.3 / 72 + 0.05;
+  T(x, c.y, w, h, t, o);
+  c.y += h + (o.gap !== undefined ? o.gap : 0.18);
+}
+function bullets(c, items, o = {}) {
+  const w = o.w || c.cw, x = o.x || c.cx;
   items.forEach((it, i) => {
-    const h = nlines(it, fs, w - 0.5) * fs * 1.27 / 72 + 0.06;
-    slide.addText(runs(it, { fontSize: fs, color: INK }), { x, y: c.y, w, h, margin: 0, valign: "top", isTextBox: true,
-      bullet: numbered ? { type: "number", numberStartAt: i + 1 } : { indent: 26 }, lineSpacingMultiple: 1.05 });
-    c.y += h + gap;
+    const h = nlines(it, TXT, w - 0.55) * TXT * 1.3 / 72 + 0.04;
+    const body = runs(it, { fontSize: TXT, color: INK });
+    const bullet = o.numbered ? { type: "number", numberStartAt: i + 1 } : { indent: 24 };
+    const y = c.y;
+    later(() => slide.addText(body, { x, y, w, h, margin: 0, valign: "top", isTextBox: true, bullet, lineSpacingMultiple: 1.05, objectName: "bullet" }));
+    c.y += h + 0.14;
   });
-  c.y += 0.1;
+  c.y += 0.06;
 }
-function image(c, file, alt, w = c.w, x = c.x) {
+function image(c, file, alt, o = {}) {
+  const w = o.w || c.cw, x = o.x !== undefined ? o.x : c.cx + (c.cw - w) / 2;
   const [pw, ph] = pngSize(path.join(PFIG, file));
-  const h = w * ph / pw;
-  slide.addImage({ path: path.join(PFIG, file), x, y: c.y, w, h, altText: alt, objectName: file });
+  const h = w * ph / pw, y = c.y;
+  later(() => slide.addImage({ path: path.join(PFIG, file), x, y, w, h, altText: alt, objectName: file }));
   c.y += h + 0.12;
-  return h;
 }
-function bigNumber(x, y, w, num, label, color = CARD, fs = 84, lfs = 23) {
-  slide.addText(num, { x, y, w, h: fs * 1.15 / 72, fontFace: THEME.headFontFace, fontSize: fs, bold: true, color, margin: 0, valign: "top", isTextBox: true });
-  const lh = nlines(label, lfs, w) * lfs * 1.25 / 72 + 0.05;
-  slide.addText(runs(label, { fontSize: lfs, color: GRAY }), { x, y: y + fs * 1.15 / 72 + 0.05, w, h: lh, margin: 0, valign: "top", isTextBox: true });
-  return fs * 1.15 / 72 + 0.1 + lh;
+function bigNumber(x, y, w, num, label, color) {
+  T(x, y, w, BIG * 1.12 / 72, num, { fs: BIG, bold: true, color, face: THEME.headFontFace });
+  const lh = nlines(label, TXT, w) * TXT * 1.3 / 72;
+  T(x, y + BIG * 1.12 / 72 + 0.02, w, lh, label, { color: GRAY });
+  return BIG * 1.12 / 72 + 0.08 + lh;
 }
-function tx(x, y, w, h, content, o = {}) {
-  slide.addText(typeof content === "string" ? runs(content, { fontSize: o.fs || 22, color: o.color || INK, bold: !!o.bold, italic: !!o.italic }) : content,
-    { x, y, w, h, margin: 0, valign: o.valign || "middle", align: o.align || "left", isTextBox: true, fontFace: o.face,
-      lineSpacingMultiple: o.ls || 1.0, objectName: o.name || "label" });
+function rect(x, y, w, h, fill, line = null, lw = 2, name = "rect", round = false) {
+  later(() => slide.addShape(round ? pres.shapes.ROUNDED_RECTANGLE : pres.shapes.RECTANGLE, { x, y, w, h, rectRadius: round ? 0.1 : undefined,
+    fill: { color: fill }, line: line ? { color: line, width: lw } : { color: fill, width: 0 }, objectName: name }));
 }
-function hline(x, y, w, color = HAIR, width = 1.5, dash = null) {
-  const line = { color, width };
-  if (dash) line.dashType = dash;
-  slide.addShape(pres.shapes.LINE, { x, y, w, h: 0, line, objectName: "rule" });
-}
-function vline(x, y, h, color = HAIR, width = 1.5, dash = null) {
-  const line = { color, width };
-  if (dash) line.dashType = dash;
-  slide.addShape(pres.shapes.LINE, { x, y, w: 0, h, line, objectName: "rule" });
-}
-function arrow(x1, y1, x2, y2, color, width) {
-  const line = { color, width };
-  line[(x2 > x1 || y2 > y1) ? "endArrowType" : "beginArrowType"] = "triangle";
-  slide.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), line, objectName: "arrow" });
+function seg(x1, y1, x2, y2, o = {}) {           // horizontal or vertical segment; arrowhead at (x2, y2) if o.head
+  const line = { color: o.color || GRAY, width: o.width || 3 };
+  if (o.dash) line.dashType = o.dash;
+  if (o.head) line[(x2 > x1 || y2 > y1) ? "endArrowType" : "beginArrowType"] = "triangle";
+  later(() => slide.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), line, objectName: "connector" }));
 }
 
-// ---- header: slim cardinal band, CEE lockup only ----------------------------------------------
+// ---- header: slim cardinal band, CEE lockup only -----------------------------------------------
 slide.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: W, h: HEAD, fill: { color: CARD }, line: { color: CARD, width: 0 }, objectName: "header" });
 const [lw0, lh0] = pngSize(path.join(ASSET, "cee_white.png"));
 const logoW = 7.4, logoH = logoW * lh0 / lw0;
 slide.addImage({ path: path.join(ASSET, "cee_white.png"), x: W - M - logoW, y: (HEAD - logoH) / 2, w: logoW, h: logoH,
   altText: "Stanford Civil and Environmental Engineering logo" });
 const tw = W - 2 * M - logoW - 1.0;
-slide.addText("Can an LLM estimate the embodied carbon of a building enclosure?", { x: M, y: 0.48, w: tw, h: 1.35,
-  fontFace: THEME.headFontFace, fontSize: 84, bold: true, color: "FFFFFF", margin: 0, valign: "top", isTextBox: true, fit: "none" });
-slide.addText("Iterative prompt design for early-stage A1–A3 estimates on 292 North American buildings", { x: M, y: 1.93, w: tw, h: 0.65,
-  fontSize: 38, color: "FFFFFF", margin: 0, valign: "top", isTextBox: true });
-slide.addText("George Zheng · Zixuan Zhao · Heshan Chen · Fei Cheng · Jamie Liu   |   CEE226 · Group 8 · Fall 2026", { x: M, y: 2.7, w: tw, h: 0.55,
-  fontSize: 28, color: "F2C4BF", margin: 0, valign: "top", isTextBox: true });
+slide.addText("Can an LLM estimate the embodied carbon of a building enclosure?", { x: M, y: 0.45, w: tw, h: 1.3,
+  fontFace: THEME.headFontFace, fontSize: BIG, bold: true, color: "FFFFFF", margin: 0, valign: "top", isTextBox: true, fit: "none" });
+slide.addText("Iterative prompt design for early-stage A1–A3 estimates on 292 North American buildings", { x: M, y: 1.85, w: tw, h: 0.75,
+  fontSize: MID, color: "FFFFFF", margin: 0, valign: "top", isTextBox: true });
+slide.addText("George Zheng · Zixuan Zhao · Heshan Chen · Fei Cheng · Jamie Liu   |   CEE226 · Group 8 · Fall 2026", { x: M, y: 2.8, w: tw, h: 0.5,
+  fontSize: TXT, color: "F2C4BF", margin: 0, valign: "top", isTextBox: true });
 
 // ---- left: question, data, why the plain prompt fails -----------------------------------------
 let c = cols.L;
 section(c, "Question");
-para(c, "Can an LLM estimate a building's embodied carbon from **48 early-design features**, before any LCA exists? Which prompt design makes it better?", 31);
-para(c, "Target: the **enclosure**, stages A1–A3, kgCO₂e per m² floor; also the whole building, A–C.", 26, GRAY);
-c.y += 0.25;
+para(c, "Can an LLM estimate a building's embodied carbon from **48 early-design features**, before any LCA exists? Which prompt design makes it better?");
+para(c, "Target: the **enclosure**, stages A1–A3, kgCO₂e per m² of floor; also the whole building, A–C.", { color: GRAY });
 section(c, "Data");
 bullets(c, ["**292** North American buildings with a reference LCA (Benke et al. 2025).",
   "**Hit** = reference within ±20% of the estimate. Scored on **88 held-out** buildings.",
-  "**30 outliers** removed: LCAs without the enclosure (13), no glass modelled (11), partial renovations (6)."], { fs: 28 });
-c.y += 0.25;
+  "**30 outliers** removed: LCAs without the enclosure (13), no glass modelled (11), partial renovations (6)."]);
 section(c, "Why the plain prompt fails");
 {
-  const half = (c.w - 0.4) / 2, y0 = c.y;
-  const h1 = bigNumber(c.x, y0, half, "20.5%", "held-out buildings within ±20% (v1)", "B4534C", 96, 23);
-  const h2_ = bigNumber(c.x + half + 0.4, y0, half, "0.46", "log–log slope: all pulled toward ~55", "B4534C", 96, 23);
-  c.y = y0 + Math.max(h1, h2_) + 0.2;
+  const half = (c.cw - 0.35) / 2, y0 = c.y;
+  const a = bigNumber(c.cx, y0, half, "20.5%", "held-out hits (v1)", VC.v1);
+  const b = bigNumber(c.cx + half + 0.35, y0, half, "0.46", "slope: all pulled to ~55", VC.v1);
+  c.y = y0 + Math.max(a, b) + 0.2;
 }
 bullets(c, ["**HFC-blown XPS never considered**, yet 15.5% of all enclosure carbon.",
   "**Envelope area guessed** when not given.",
-  "**No feature describes the wall assembly.**"], { fs: 27 });
-h3(c, "Failure modes by version", 28, CARD);
-image(c, "poster_failure_modes.png", "Median estimate over reference by group for prompt versions v1 to v4");
-para(c, "Median estimate / reference by group, 262 buildings without outliers. v4 brings every group close to 1×.", 21, GRAY);
+  "**No feature describes the wall assembly.**"]);
+para(c, "**Where enclosure carbon comes from** (share of all A1–A3)", { color: SECRED, gap: 0.05 });
+image(c, "poster_composition.png", "Share of enclosure A1-A3 carbon by material group; XPS insulation alone is 15.5 percent");
+para(c, "**Failure modes by version**", { color: SECRED, gap: 0.08 });
+image(c, "poster_failure_modes.png", "Median estimate over reference by group for prompt versions v1 to v4", { w: c.cw * 0.9 });
+para(c, "Median estimate / reference by group, 262 buildings without outliers; v4 brings every group close to 1×.", { color: GRAY });
+console.log("left content ends", c.y.toFixed(2));
+close(c, LIMIT);
 
 // ---- centre: the research story ---------------------------------------------------------------
 c = cols.C;
 section(c, "Method: one loop per prompt version");
-drawLoop(c.x, c.y, c.w);
-c.y += 2.95;
-c.y = drawPath(c.x, c.y, c.w) + 0.4;
+drawLoop(c.cx, c.y, c.cw);
+c.y += 2.55;
+c.y = drawLanes(c.cx, c.y, c.cw) + 0.1;
 section(c, "Pulling the points onto the line");
 image(c, "poster_scatter.png", "Estimate versus reference for prompts v1, v3 and v4");
-para(c, "Each dot is a building, coloured when inside ±20%; black line = median per reference bin. v3's literature numbers bend the line toward the diagonal; v4 centres the cloud on it.", 22, GRAY);
+para(c, "Each dot is a building, coloured when inside ±20%; black line = median per reference bin. v3's literature numbers bend the line toward the diagonal; v4 centres the cloud on it.", { color: GRAY });
 {
-  const qh = 1.35;
-  slide.addShape(pres.shapes.RECTANGLE, { x: c.x, y: c.y + 0.1, w: 0.14, h: qh, fill: { color: CARD }, line: { color: CARD, width: 0 }, objectName: "key finding bar" });
-  tx(c.x + 0.45, c.y + 0.1, c.w - 0.5, qh, "Literature helps when it is **distilled into numbers at the step where the model decides**, not when whole papers sit in the context.",
-    { fs: 34, italic: true, color: CARD, face: THEME.headFontFace, ls: 1.05 });
-  c.y += qh + 0.3;
+  const qh = 1.55, y = c.y + 0.05;
+  rect(c.cx, y, 0.14, qh, CARD, null, 0, "key finding bar");
+  T(c.cx + 0.45, y, c.cw - 0.5, qh, "Literature helps when it is distilled into numbers at the step where the model decides, not as whole papers in the context.",
+    { fs: MID, italic: true, color: CARD, face: THEME.headFontFace, valign: "middle", ls: 1.0 });
+  c.y = y + qh + 0.1;
 }
+console.log("centre content ends", c.y.toFixed(2));
+close(c, LIMIT);
 
 function drawLoop(x0, y0, w) {
-  // one row of arrow shapes: the loop every prompt version goes through
-  const steps = [["Prompt vN", "task text + 48 features"], ["Run", "Claude Opus 5.5 · 292 × 3"],
-    ["Score", "±20% hits vs reference LCA"], ["Diagnose", "read 876 answers"]];
-  const tint = ["F7E3E1", "F0CBC7", "E6ABA6", "8C1515"];
-  const n = steps.length, ov = 0.38, bw = (w + ov * (n - 1)) / n, bh = 1.6;
+  const steps = [["1  Prompt vN", "prompt + 48 features"], ["2  Run", "Opus 5.5 · 292 × 3"], ["3  Score", "±20% vs reference"], ["4  Diagnose", "read 876 answers"]];
+  const tint = ["F7E3E1", "EFC9C5", "E2A7A2", CARD];
+  const n = steps.length, ov = 0.4, bw = (w + ov * (n - 1)) / n, bh = 1.55, notch = bh * 0.5;
   steps.forEach(([t, s], i) => {
     const x = x0 + i * (bw - ov);
-    slide.addShape(i === 0 ? "homePlate" : "chevron", { x, y: y0, w: bw, h: bh, fill: { color: tint[i] }, line: { color: "FFFFFF", width: 3 },
-      objectName: "loop step " + (i + 1) });
+    later(() => slide.addShape(i === 0 ? "homePlate" : "chevron", { x, y: y0, w: bw, h: bh, fill: { color: tint[i] },
+      line: { color: PANEL, width: 3 }, objectName: "loop step " + (i + 1) }));
+    const tx0 = x + (i === 0 ? 0.3 : notch + 0.05), tw0 = bw - (i === 0 ? 0.3 : notch + 0.05) - notch - 0.05;
     const dark = i === n - 1;
-    tx(x + (i === 0 ? 0.35 : 0.75), y0 + 0.14, bw - 1.2, 0.6, `${i + 1}  ${t}`, { fs: 28, bold: true, color: dark ? "FFFFFF" : CARD, valign: "top" });
-    tx(x + (i === 0 ? 0.35 : 0.75), y0 + 0.74, bw - 1.2, 0.55, s, { fs: 21, color: dark ? "FFFFFF" : INK, valign: "top" });
+    T(tx0, y0 + 0.2, tw0, 0.5, t, { bold: true, color: dark ? "FFFFFF" : CARD, align: "center" });
+    T(tx0, y0 + 0.78, tw0, 0.5, s, { color: dark ? "FFFFFF" : INK, align: "center" });
   });
-  // return path: diagnose -> prompt
-  const ry = y0 + bh + 0.42, xa = x0 + w - bw / 2, xb = x0 + 0.9;
-  vline(xa, y0 + bh, ry - y0 - bh, CARD, 4);
-  hline(xb, ry, xa - xb, CARD, 4);
-  arrow(xb, ry, xb, y0 + bh + 0.04, CARD, 4);
-  slide.addShape(pres.shapes.RECTANGLE, { x: x0 + w / 2 - 4.1, y: ry - 0.3, w: 8.2, h: 0.6, fill: { color: "FFFFFF" }, line: { color: "FFFFFF", width: 0 }, objectName: "loop label bg" });
-  tx(x0 + w / 2 - 4.1, ry - 0.3, 8.2, 0.6, "change one thing, run again", { fs: 26, italic: true, bold: true, color: CARD, align: "center" });
+  const ry = y0 + bh + 0.5, xa = x0 + w - bw / 2 - 0.2, xb = x0 + 1.0;
+  seg(xa, y0 + bh, xa, ry, { color: CARD, width: 4 });
+  seg(xa, ry, xb, ry, { color: CARD, width: 4 });
+  seg(xb, ry, xb, y0 + bh + 0.04, { color: CARD, width: 4, head: true });
+  rect(x0 + w / 2 - 3.6, ry - 0.27, 7.2, 0.54, PANEL, null, 0, "loop label bg");
+  T(x0 + w / 2 - 3.6, ry - 0.27, 7.2, 0.54, "change one thing, run again", { bold: true, italic: true, color: CARD, align: "center", valign: "middle" });
 }
 
-function drawPath(x0, y0, w) {
-  // compact rows: version | change | bar of held-out coverage (scale 0-60%)
-  const rows = [
-    { k: "v1", t: "Plain prompt", s: "innate knowledge", v: 20.5, a: 19.5 },
-    { k: "v2", dead: true, t: "+ step-by-step method", s: "advice repeated, not applied → dropped, back to v1", v: 18.2, a: 15.1 },
-    { k: "docs", dead: true, lit: true, t: "Whole papers in context", s: "made it worse → dropped, back to v1", v: 15.9, a: 15.8 },
-    { k: "v3", lit: true, t: "Literature distilled into numbers", s: "EPD and CLF values where the model picks them", v: 26.1, a: 25.0 },
-    { k: "side" },
-    { k: "v4", lit: true, t: "Literature take-off + benchmark", s: "50 / 50 · benchmark from development buildings", v: 35.2, a: 32.2 },
-    { k: "WB", t: "Same loop: whole building A–C", s: "model alone 46.6% → + mass route + benchmark", v: 56.8, a: 53.4 }];
-  const labW = 1.55, textW = 9.6, barX = x0 + labW + textW + 0.35, barW = x0 + w - barX - 2.3, scale = barW / 60;
-  const rowH = 1.36, sideH = 0.66;
-  // header row
-  tx(x0, y0, labW + textW, 0.5, "What each turn changed", { fs: 25, bold: true, color: INK });
-  tx(barX, y0, 28.4 * scale - 0.15, 0.5, "held-out (grey: all 292)", { fs: 18, color: GRAY });
-  let y = y0 + 0.62;
-  hline(x0, y, w, INK, 2);
-  const yTopBars = y;
-  const yEndEnclosure = yTopBars + rowH * (rows.length - 2) + sideH;   // all rows except the whole building
-  vline(barX + 28.4 * scale, yTopBars, yEndEnclosure - yTopBars, GRAY, 2, "dash");
-  tx(barX + 28.4 * scale + 0.12, yTopBars - 0.5, 3.6, 0.45, "one constant: 28.4%", { fs: 18, color: GRAY, align: "left", valign: "bottom" });
-  rows.forEach(r => {
-    if (r.k === "side") {
-      tx(x0 + labW, y, w - labW, sideH, "↳ before v4: feature study (10 inputs enough) · 30 outliers flagged · data ceiling · 88 held-out split",
-        { fs: 19, italic: true, color: GRAY });
-      y += sideH;
-      hline(x0, y, w, HAIR, 1.5);
-      return;
-    }
-    const col = VC[r.k], dead = !!r.dead, mid = y + rowH / 2;
-    tx(x0, y, labW, rowH, r.k, { fs: 34, bold: true, color: col, face: THEME.headFontFace });
-    tx(x0 + labW, y + 0.14, textW, 0.6, r.t, { fs: 28, bold: true, color: dead ? MUTED : INK, valign: "bottom" });
-    tx(x0 + labW, y + 0.78, textW, 0.45, r.s, { fs: 21, color: dead ? MUTED : GRAY, italic: dead, valign: "top" });
-    if (r.lit) {
-      slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: x0 + labW + textW - 2.05, y: y + 0.24, w: 1.95, h: 0.4, rectRadius: 0.08,
-        fill: { color: "FFFFFF" }, line: { color: dead ? MUTED : CARD, width: 1.75 }, objectName: "literature tag " + r.k });
-      tx(x0 + labW + textW - 2.05, y + 0.24, 1.95, 0.4, "LITERATURE", { fs: 15, bold: true, color: dead ? MUTED : CARD, align: "center" });
-    }
-    // bars: all 292 (thin, grey) under held-out (thick, coloured)
-    slide.addShape(pres.shapes.RECTANGLE, { x: barX, y: mid - 0.27, w: r.v * scale, h: 0.42, fill: { color: col }, line: { color: col, width: 0 }, objectName: "bar " + r.k });
-    slide.addShape(pres.shapes.RECTANGLE, { x: barX, y: mid + 0.2, w: r.a * scale, h: 0.1, fill: { color: "C9C6C1" }, line: { color: "C9C6C1", width: 0 }, objectName: "bar all " + r.k });
-    slide.addText(`${r.v.toFixed(1)}%`, { x: barX + r.v * scale + 0.1, y: mid - 0.42, w: 1.55, h: 0.56, fontSize: 32, bold: true,
-      color: dead ? MUTED : (r.k === "v1" ? "C2665F" : col), fontFace: THEME.headFontFace, margin: [0, 0, 0, 4], valign: "middle",
-      fill: { color: "FFFFFF" }, isTextBox: true, objectName: "value " + r.k });
-    slide.addText(`${r.a.toFixed(1)}%`, { x: barX + r.a * scale + 0.1, y: mid + 0.12, w: 0.9, h: 0.32, fontSize: 17, color: MUTED,
-      margin: [0, 0, 0, 3], valign: "middle", fill: { color: "FFFFFF" }, isTextBox: true, objectName: "value all " + r.k });
-    y += rowH;
-    hline(x0, y, w, HAIR, 1.5);
+function drawLanes(x0, y0, w) {
+  // swimlanes: literature / prompt versions / analyses / held-out score; columns = turns of the loop
+  const LL = 2.25, X0 = x0 + LL, WL = w - LL;
+  const xs = [0.1, 0.3, 0.5, 0.7, 0.9].map(f => X0 + WL * f);      // v1 | v2 & docs | v3 | v4 | whole building
+  const tileW = 3.25, tileH = 1.02;
+  const lanes = [["Literature", 1.6], ["Prompt", 4.15], ["Analyses", 1.6], ["Held-out\nscore", 3.3]];
+  const ly = []; let y = y0;
+  lanes.forEach(([name, h], i) => {
+    ly.push([y, h]);
+    rect(x0, y, w, h, LANE, "E6DFDA", 1.5, "lane " + name, true);
+    T(x0 + 0.2, y, LL - 0.3, h, name, { bold: true, color: SECRED, valign: "middle" });
+    y += h + 0.12;
   });
-  return y;
+  const yEnd = y - 0.12;
+  const [yL, hL] = ly[0], [yP, hP] = ly[1], [yA, hA] = ly[2], [yS, hS] = ly[3];
+  const yc = yP + hP / 2, off = 1.22;
+  const tile = (cx, cy, label, colr, dead = false, mark = "") => {
+    rect(cx - tileW / 2, cy - tileH / 2, tileW, tileH, dead ? "FFFFFF" : colr, colr, dead ? 3 : 0, "tile " + label, true);
+    T(cx - tileW / 2 + 0.1, cy - tileH / 2, tileW - 0.2, tileH, label + mark, { bold: true, color: dead ? colr : "FFFFFF", align: "center", valign: "middle", ls: 0.95 });
+  };
+  const note = (cx, yy, hh, text) => {
+    rect(cx - tileW / 2, yy + 0.16, tileW, hh - 0.32, "FFFFFF", "C9C6C1", 1.5, "note", true);
+    T(cx - tileW / 2 + 0.1, yy + 0.16, tileW - 0.2, hh - 0.32, text, { color: GRAY, align: "center", valign: "middle", ls: 0.95 });
+  };
+  // main line v1 -> v3 -> v4, dashed to the whole building
+  seg(xs[0] + tileW / 2, yc, xs[2] - tileW / 2, yc, { color: INK, width: 5, head: true });
+  seg(xs[2] + tileW / 2, yc, xs[3] - tileW / 2, yc, { color: INK, width: 5, head: true });
+  seg(xs[3] + tileW / 2, yc, xs[4] - tileW / 2, yc, { color: VC.WB, width: 4, dash: "dash", head: true });
+  // forks from v1 to the two dead ends, and the returns to v1
+  const xf = (xs[0] + tileW / 2 + xs[1] - tileW / 2) / 2;
+  [[-off, "docs", "docs · papers"], [off, "v2", "v2 · advice"]].forEach(([dy, k, label]) => {
+    const ty = yc + dy;
+    seg(xf, yc, xf, ty + 0.2 * Math.sign(-dy), { color: MUTED, width: 3, dash: "dash" });
+    seg(xf, ty + 0.2 * Math.sign(-dy), xs[1] - tileW / 2, ty + 0.2 * Math.sign(-dy), { color: MUTED, width: 3, dash: "dash", head: true });
+    const ry = ty - 0.22 * Math.sign(-dy);
+    seg(xs[1] - tileW / 2, ry, xs[0], ry, { color: MUTED, width: 3 });
+    seg(xs[0], ry, xs[0], yc + Math.sign(dy) * tileH / 2, { color: MUTED, width: 3, head: true });
+    tile(xs[1], ty, label, VC[k], true, "  ✗");
+  });
+  tile(xs[0], yc, "v1 · plain", VC.v1);
+  tile(xs[2], yc, "v3 · literature numbers", VC.v3);
+  tile(xs[3], yc, "v4 · literature + benchmark", VC.v4);
+  tile(xs[4], yc, "whole building", VC.WB);
+  T(xf + 0.12, yc - 0.55, 2.2, 0.45, "back to v1", { color: MUTED, italic: true });
+  // literature lane -> prompt lane
+  [[1, "4 whole papers", yc - off - tileH / 2], [2, "EPD + CLF numbers", yc - tileH / 2], [3, "25 facts: PNNL, DOE, XPS rules", yc - tileH / 2]].forEach(([i, text, yto]) => {
+    note(xs[i], yL, hL, text);
+    seg(xs[i], yL + hL - 0.16, xs[i], yto, { color: GRAY, width: 3, head: true });
+  });
+  // analyses lane -> prompt lane
+  [[1, "error analysis of 876 answers", yc + off + tileH / 2], [2, "feature study · outliers · ceiling", null], [3, "benchmark by use (dev set)", yc + tileH / 2],
+    [4, "mass route\n= mass × F", yc + tileH / 2]].forEach(([i, text, yto]) => {
+    note(xs[i], yA, hA, text);
+    if (yto !== null) seg(xs[i], yA + 0.16, xs[i], yto, { color: GRAY, width: 3, head: true });
+    else {                                     // into the v3 -> v4 transition
+      const xm = (xs[2] + xs[3]) / 2;
+      seg(xs[i] + tileW / 2, yA + hA / 2, xm, yA + hA / 2, { color: GRAY, width: 3 });
+      seg(xm, yA + hA / 2, xm, yc, { color: GRAY, width: 3, head: true });
+    }
+  });
+  // held-out score lane: columns
+  const base = yS + hS - 0.2, maxH = hS - 1.15, scale = maxH / 60;
+  const bars = [[xs[0], 20.5, 19.5, VC.v1], [xs[1] - 0.9, 15.9, 15.8, VC.docs], [xs[1] + 0.9, 18.2, 15.1, VC.v2],
+    [xs[2], 26.1, 25.0, VC.v3], [xs[3], 35.2, 32.2, VC.v4], [xs[4], 56.8, 53.4, VC.WB]];
+  const cy28 = base - 28.4 * scale;
+  seg(xs[0] - 1.1, cy28, xs[3] + 0.62, cy28, { color: GRAY, width: 2, dash: "dash" });
+  T(xs[3] + 0.68, cy28 - 0.25, 1.7, 0.5, "constant", { color: GRAY, valign: "middle", italic: true });
+  bars.forEach(([cx, v, a, colr]) => {
+    const bw = 1.0, bh = v * scale;
+    rect(cx - bw / 2, base - bh, bw, bh, colr, null, 0, "bar");
+    T(cx - 0.85, base - bh - 0.92, 1.7, 0.44, `${v.toFixed(1)}%`, { bold: true, color: colr, align: "center", valign: "bottom", fill: LANE });
+    T(cx - 0.85, base - bh - 0.48, 1.7, 0.42, `(${a.toFixed(1)})`, { color: MUTED, align: "center", valign: "bottom", fill: LANE });
+  });
+  T(x0 + 0.2, yS + hS - 0.62, LL - 0.3, 0.5, "(all 292)", { color: MUTED, valign: "middle" });
+  return yEnd;
 }
 
 // ---- right: results, whole building, takeaways -------------------------------------------------
 c = cols.R;
 section(c, "Results");
 {
-  const y0 = c.y;
-  const a = bigNumber(c.x, y0, c.w, "35.2%", "enclosure, final prompt v4, held-out (v1: 20.5%; all 292: 32.2%)", CARD, 140, 25);
-  c.y = y0 + a + 0.3;
-  const b = bigNumber(c.x, c.y, c.w, "56.8%", "whole building, held-out (model alone 46.6%; all 292: 53.4%)", TEAL, 118, 25);
-  c.y += b + 0.15;
+  const half = (c.cw - 0.3) / 2, y0 = c.y;
+  const a = bigNumber(c.cx, y0, half, "35.2%", "enclosure, v4, held-out (all 292: 32.2%)", VC.v4);
+  const b = bigNumber(c.cx + half + 0.3, y0, half, "56.8%", "whole building, held-out (all 292: 53.4%)", VC.WB);
+  c.y = y0 + Math.max(a, b) + 0.2;
 }
-para(c, "Held-out: 88 buildings no table was fitted on. One constant for every building scores 28%; a model trained on the data 26–34%.", 22, GRAY);
-h3(c, "Whole building, stages A–C", 30, TEAL);
-image(c, "poster_bands_wholebuilding.png", "Band figure for the whole building: model alone versus model plus mass route and benchmark", c.w * 0.92, c.x + c.w * 0.04);
-para(c, "All 292 buildings sorted by reference (black dot); bar = estimate ±20%, teal = hit. A more tightly fitted version reaches 60.3% on all buildings, in-sample.", 20, GRAY);
-c.y += 0.15;
+para(c, "Held-out: 88 buildings that no table was fitted on. One constant for every building scores 28%; a model trained on the data 26–34%.", { color: GRAY });
+para(c, "**Whole building, stages A–C**", { color: VC.WB, gap: 0.08 });
+image(c, "poster_bands_wholebuilding.png", "Band figure for the whole building: model alone versus model plus mass route and benchmark", { w: c.cw * 0.9 });
+para(c, "All 292 buildings by reference (dot); bar = estimate ±20%, purple = hit. A more tightly fitted version reaches 60.3%, in-sample.", { color: GRAY });
+{
+  const lines = ["**M = mass_total ÷ floor area × F**", "F (kgCO₂e/kg): concrete 0.37 · steel 0.49 · wood 0.47",
+    "**FINAL = 0.2 A + 0.5 M + 0.3 B**", "A: model's own estimate · B: benchmark by use × structure",
+    "e.g. steel hospital: 39,350 t / 25,000 m² = 1,574 kg/m² → M = 771; A = 500, B = 521 → FINAL 642 (reference 722, a hit)"];
+  const hh = lines.reduce((s, l) => s + nlines(l, TXT, c.cw - 0.5) * TXT * 1.3 / 72, 0) + 0.4;
+  rect(c.cx, c.y, c.cw, hh, "FFFFFF", VC.WB, 2.5, "formula box", true);
+  let yy = c.y + 0.2;
+  lines.forEach(l => {
+    const h = nlines(l, TXT, c.cw - 0.5) * TXT * 1.3 / 72;
+    T(c.cx + 0.25, yy, c.cw - 0.5, h, l, { color: l.startsWith("**") ? INK : GRAY });
+    yy += h;
+  });
+  c.y += hh + 0.2;
+}
 section(c, "Takeaways");
 bullets(c, ["**Errors are structured**: compression and material blind spots.",
-  "**Literature works when distilled** into numbers at the decision step, not as whole documents.",
+  "**Literature works when distilled** into numbers at the decision step, not as whole papers.",
   "**The features set a ceiling** near a third; going further needs the wall and insulation assembly.",
-  "**The whole building is easier**: the material mass carries the estimate."], { fs: 28, numbered: true });
+  "**The whole building is easier**: the material mass carries the estimate."], { numbered: true });
+console.log("right content ends", c.y.toFixed(2));
+close(c, LIMIT);
 
-// ---- footer ------------------------------------------------------------------------------------
-slide.addText("Data: Benke et al. (2025) Sci. Data 12, doi:10.1038/s41597-025-05216-0 (CC BY 4.0). Intensities: CLF North American Material Baselines 2023/2025, PCI, Kawneer and RDH EPDs; stock facts: PNNL and DOE prototypes. Model: Claude Opus 5.5 (medium effort). Prompts: see the printed sheet. Code and model answers: github.com/HeshanChen/CEE226LCA",
-  { x: M, y: H - 0.78, w: W - 2 * M, h: 0.5, fontSize: 19, color: GRAY, margin: 0, isTextBox: true });
+// ---- draw: panels and section titles, then all content ------------------------------------------
+SECS.forEach(s => {
+  slide.addShape(pres.shapes.RECTANGLE, { x: s.c.x, y: s.yBody, w: s.c.w, h: s.yEnd - s.yBody, fill: { color: PANEL },
+    line: { color: PANEL, width: 0 }, objectName: "panel " + s.t });
+  slide.addShape(pres.shapes.RECTANGLE, { x: s.c.x, y: s.yTitle, w: s.c.w, h: SEC_H, fill: { color: SECRED },
+    line: { color: SECRED, width: 0 }, objectName: "section " + s.t });
+  slide.addText([{ text: String(s.n).padStart(2, "0") + "   ", options: { color: "F6D3CF", bold: true } }, { text: s.t, options: { color: "FFFFFF", bold: true } }],
+    { x: s.c.x + 0.32, y: s.yTitle, w: s.c.w - 0.6, h: SEC_H, fontFace: THEME.headFontFace, fontSize: MID, margin: 0, valign: "middle", isTextBox: true,
+      objectName: "section title " + s.t });
+});
+OPS.forEach(fn => fn());
 
-console.log("column bottoms (in):", Object.values(cols).map(k => k.y.toFixed(2)).join(", "), "| limit", LIMIT.toFixed(2));
+slide.addText("Data: Benke et al. (2025), Sci. Data (CC BY 4.0) · Model: Claude Opus 5.5 · Prompts: printed sheet · Code and model answers: github.com/HeshanChen/CEE226LCA",
+  { x: M, y: H - 0.8, w: W - 2 * M, h: 0.5, fontSize: TXT, color: GRAY, margin: 0, valign: "middle", isTextBox: true });
+
+console.log("content bottoms (in):", Object.entries(cols).map(([k, v]) => k + " " + SECS.filter(s => s.c === v).map(s => s.yEnd.toFixed(2)).join("/")).join(" | "),
+  "| last content y:", Object.values(cols).map(v => v.y.toFixed(2)).join(", "), "| limit", LIMIT.toFixed(2));
 
 (async () => {
   const out = path.resolve(__dirname, "poster.pptx");
