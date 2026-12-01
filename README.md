@@ -13,7 +13,7 @@ It started from the course reference code, [eunicehjung/CEE226-BuildingLCA-LLM](
 | **Final prompt** (v5, enclosure A1–A3; plus wb6, whole building A–C) | [`report/final_prompt.md`](report/final_prompt.md) |
 | Paper (ICML-style, all prompts in the appendix) | [`report/latex/main.pdf`](report/latex/main.pdf) |
 | Reports | [`report/report.md`](report/report.md) / [`report/report.pdf`](report/report.pdf) (English), [`report/report_zh.md`](report/report_zh.md) / [`report/report_zh.pdf`](report/report_zh.pdf) (中文) |
-| Poster | [`report/poster/poster.pptx`](report/poster/poster.pptx) / [`poster.pdf`](report/poster/poster.pdf) |
+| Poster (3 columns) and the printed prompt sheet | [`report/poster/poster.pptx`](report/poster/poster.pptx) / [`poster.pdf`](report/poster/poster.pdf); prompts: [`prompt_handout.pdf`](report/poster/prompt_handout.pdf) |
 | Weekly updates | [`report/weekly/`](report/weekly/) |
 | Talk (3 slides, 4–5 min; English and Chinese script in the speaker notes) | [`report/talk/talk.pptx`](report/talk/talk.pptx) / [`talk.pdf`](report/talk/talk.pdf) / [`script.md`](report/talk/script.md) |
 
