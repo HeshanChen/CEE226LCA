@@ -137,7 +137,7 @@ para(c, "Target: the **enclosure**, stages A1–A3, kgCO₂e per m² of floor; a
 section(c, "Data");
 bullets(c, ["**292** North American buildings with a reference LCA (Benke et al. 2025).",
   "**Hit** = reference within ±20% of the estimate. Scored on **88 held-out** buildings.",
-  "**30 outliers** removed: LCAs without the enclosure (13), no glass modelled (11), partial renovations (6)."]);
+  "**30 outliers** removed: LCAs without the enclosure (13), little or no glass (11), partial renovations (6)."]);
 section(c, "Why the plain prompt fails");
 {
   const half = (c.cw - 0.35) / 2, y0 = c.y;
@@ -164,7 +164,7 @@ c.y += 2.55;
 c.y = drawLanes(c.cx, c.y, c.cw) + 0.1;
 section(c, "Pulling the points onto the line");
 image(c, "poster_scatter.png", "Estimate versus reference for prompts v1, v3 and v4");
-para(c, "Each dot is a building, coloured when inside ±20%; black line = median per reference bin. v3's literature numbers bend the line toward the diagonal; v4 centres the cloud on it.", { color: GRAY });
+para(c, "The same 292 buildings in every panel (x = reference, y = that prompt's estimate); coloured = inside ±20%, grey = outside; black line = median per reference bin. v3's literature numbers bend the line toward the diagonal; v4 centres the cloud on it.", { color: GRAY });
 {
   const qh = 1.55, y = c.y + 0.05;
   rect(c.cx, y, 0.14, qh, CARD, null, 0, "key finding bar");
@@ -203,13 +203,15 @@ function drawLanes(x0, y0, w) {
   const tileW = 3.25, tileH = 1.02;
   const lanes = [["Literature", 1.55], ["Prompt", 3.95], ["Analyses", 1.55], ["Held-out\nscore", 3.2]];
   // zones: the enclosure is the study, the whole building an extension
-  const zl = xs[0] - tileW / 2, zr = xs[3] + tileW / 2, xd = (zr + xs[4] - tileW / 2) / 2;
+  const zl = xs[0] - tileW / 2, zr = xs[3] + tileW / 2, xd = (zr + xs[4] - tileW / 2) / 2, wr = xs[4] + tileW / 2, yb = y0 + 0.62;
   T(zl, y0, zr - zl, 0.5, "ENCLOSURE A1–A3 · main study", { bold: true, color: CARD, align: "center", valign: "bottom" });
   seg(zl, y0 + 0.62, zr, y0 + 0.62, { color: CARD, width: 4 });
   seg(zl, y0 + 0.62, zl, y0 + 0.8, { color: CARD, width: 4 });
   seg(zr, y0 + 0.62, zr, y0 + 0.8, { color: CARD, width: 4 });
-  T(xs[4] - tileW / 2 - 0.2, y0, tileW + 0.4, 0.5, "WHOLE BUILDING · extension", { color: VC.WB, align: "center", valign: "bottom", italic: true });
-  seg(xs[4] - tileW / 2, y0 + 0.62, xs[4] + tileW / 2, y0 + 0.62, { color: VC.WB, width: 2.5, dash: "dash" });
+  // whole building: a dashed bracket; its left side is the divider, drawn down through every lane below
+  T(xd, y0 - 0.45, wr - xd, 0.95, "WHOLE BUILDING\nextension", { color: VC.WB, align: "center", valign: "bottom", italic: true, ls: 0.95 });
+  seg(xd, yb, wr, yb, { color: VC.WB, width: 2.5, dash: "dash" });
+  seg(wr, yb, wr, yb + 0.18, { color: VC.WB, width: 2.5 });
   y0 += 0.95;
   const ly = []; let y = y0;
   lanes.forEach(([name, h], i) => {
@@ -219,7 +221,7 @@ function drawLanes(x0, y0, w) {
     y += h + 0.12;
   });
   const yEnd = y - 0.12;
-  seg(xd, y0 - 0.1, xd, yEnd, { color: VC.WB, width: 2.5, dash: "dash" });
+  seg(xd, yb, xd, yEnd, { color: VC.WB, width: 2.5, dash: "dash" });
   const [yL, hL] = ly[0], [yP, hP] = ly[1], [yA, hA] = ly[2], [yS, hS] = ly[3];
   const yc = yP + hP / 2, off = 1.22;
   const tile = (cx, cy, label, colr, dead = false, mark = "") => {
@@ -251,12 +253,12 @@ function drawLanes(x0, y0, w) {
   tile(xs[4], yc, "whole building", VC.WB, true);
   T(xf + 0.12, yc - 0.55, 2.2, 0.45, "back to v1", { color: MUTED, italic: true });
   // literature lane -> prompt lane
-  [[1, "4 whole papers", yc - off - tileH / 2], [2, "EPD + CLF numbers", yc - tileH / 2], [3, "25 facts: PNNL, DOE, XPS rules", yc - tileH / 2]].forEach(([i, text, yto]) => {
+  [[1, "4 whole papers", yc - off - tileH / 2], [2, "EPD + CLF numbers", yc - tileH / 2], [3, "25 facts + CLF\ntype benchmarks", yc - tileH / 2]].forEach(([i, text, yto]) => {
     note(xs[i], yL, hL, text);
     seg(xs[i], yL + hL - 0.16, xs[i], yto, { color: GRAY, width: 3, head: true });
   });
   // analyses lane -> prompt lane
-  [[1, "error analysis of 876 answers", yc + off + tileH / 2], [2, "feature study · outliers · ceiling", null], [3, "benchmark by\nbuilding type", yc + tileH / 2],
+  [[1, "error analysis of 876 answers", yc + off + tileH / 2], [2, "feature study · outliers · ceiling", null], [3, "recomputed\nwithout held-out", yc + tileH / 2],
     [4, "mass route\n= mass × F", yc + tileH / 2]].forEach(([i, text, yto]) => {
     note(xs[i], yA, hA, text);
     if (yto !== null) seg(xs[i], yA + 0.16, xs[i], yto, { color: GRAY, width: 3, head: true });
@@ -271,8 +273,8 @@ function drawLanes(x0, y0, w) {
   const bars = [[xs[0], 20.5, 19.5, VC.v1], [xs[1] - 0.9, 15.9, 15.8, VC.docs], [xs[1] + 0.9, 18.2, 15.1, VC.v2],
     [xs[2], 26.1, 25.0, VC.v3], [xs[3], 35.2, 32.2, VC.v4], [xs[4], 56.8, 53.4, VC.WB, "C9BCE0"]];
   const cy28 = base - 28.4 * scale;
-  seg(xs[0] - 1.1, cy28, xs[3] + 0.62, cy28, { color: GRAY, width: 2, dash: "dash" });
-  T(xs[3] + 0.68, cy28 - 0.25, 1.7, 0.5, "constant", { color: GRAY, valign: "middle", italic: true });
+  seg(xs[0] - 1.1, cy28, xs[3] + 0.75, cy28, { color: GRAY, width: 2, dash: "dash" });
+  T((xs[2] + xs[3]) / 2 - 0.85, cy28 - 0.5, 1.7, 0.45, "constant", { color: GRAY, align: "center", valign: "bottom", italic: true });
   bars.forEach(([cx, v, a, colr, fillc]) => {
     const bw = 1.0, bh = v * scale;
     rect(cx - bw / 2, base - bh, bw, bh, fillc || colr, fillc ? colr : null, fillc ? 2 : 0, "bar", false, fillc ? "dash" : null);
