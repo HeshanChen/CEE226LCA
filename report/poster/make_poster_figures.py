@@ -46,7 +46,7 @@ def save(fig, name):
 
 def scatter(t, est):
     keys = ["v1", "v3", "v4"]
-    fig, axes = plt.subplots(1, 3, figsize=(14.6, 5.0), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(21.0, 7.0), sharey=True)
     lo, hi = 0.4, 800
     bins = [0, 25, 50, 100, 200, 1e9]
     for ax, k in zip(axes, keys):
@@ -55,24 +55,24 @@ def scatter(t, est):
         x = np.array([lo, hi])
         ax.fill_between(x, x / 1.2, x / 0.8, color=COL[k], alpha=0.13, linewidth=0, zorder=1)
         ax.plot(x, x, color=INK2, linewidth=1.2, zorder=2)
-        ax.scatter(t[~inside], e[~inside], s=16, color=OFF, edgecolor="white", linewidth=0.3, zorder=3)
-        ax.scatter(t[inside], e[inside], s=18, color=COL[k], edgecolor="white", linewidth=0.3, zorder=4)
+        ax.scatter(t[~inside], e[~inside], s=34, color=OFF, edgecolor="white", linewidth=0.4, zorder=3)
+        ax.scatter(t[inside], e[inside], s=40, color=COL[k], edgecolor="white", linewidth=0.4, zorder=4)
         g = pd.cut(t, bins)
         mx, my = np.exp(np.log(t).groupby(g).median()), np.exp(np.log(e).groupby(g).median())
-        ax.plot(mx, my, color=INK, linewidth=3.2, zorder=5)
-        ax.scatter(mx, my, s=70, color=COL[k], edgecolor=INK, linewidth=1.6, zorder=6)
+        ax.plot(mx, my, color=INK, linewidth=4.5, zorder=5)
+        ax.scatter(mx, my, s=150, color=COL[k], edgecolor=INK, linewidth=2.2, zorder=6)
         ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(lo, hi); ax.set_ylim(lo, hi)
         ticks = [1, 10, 100]
-        ax.set_xticks(ticks, [str(v) for v in ticks], fontsize=13); ax.set_yticks(ticks, [str(v) for v in ticks], fontsize=13)
+        ax.set_xticks(ticks, [str(v) for v in ticks], fontsize=18); ax.set_yticks(ticks, [str(v) for v in ticks], fontsize=18)
         ax.minorticks_off()
         ax.grid(True, color=GRID, linewidth=0.7, zorder=0)
         ax.spines[["top", "right"]].set_visible(False)
         slope = float(np.polyfit(np.log(t), np.log(e), 1)[0])
-        ax.set_title(NAME[k], loc="left", fontsize=16, fontweight="bold", color=COL[k])
+        ax.set_title(NAME[k], loc="left", fontsize=24, fontweight="bold", color=COL[k])
         ax.text(0.04, 0.97, f"{100 * inside.mean():.1f}% inside ±20%\nslope {slope:.2f}", transform=ax.transAxes,
-                va="top", fontsize=13.5, color=INK)
-        ax.set_xlabel("Reference LCA, kgCO$_2$e/m$^2$", fontsize=13)
-    axes[0].set_ylabel("LLM estimate, kgCO$_2$e/m$^2$", fontsize=13)
+                va="top", fontsize=20, color=INK)
+        ax.set_xlabel("Reference LCA, kgCO$_2$e/m$^2$", fontsize=18)
+    axes[0].set_ylabel("LLM estimate, kgCO$_2$e/m$^2$", fontsize=18)
     fig.tight_layout(w_pad=1.2)
     save(fig, "poster_scatter")
 
@@ -83,7 +83,7 @@ def failure_modes(t, est, b, m, keep):
             ("Cold zones 5–8", cz.str.match(r"Zone [5-8]")), ("Warm zones 1–3", cz.str.match(r"Zone [1-3]")),
             ("Envelope area given", m.bldg_therm_env_area.notna()), ("Envelope area not given", m.bldg_therm_env_area.isna())]
     keys = list(RUNS)
-    fig, ax = plt.subplots(figsize=(14.6, 6.4))
+    fig, ax = plt.subplots(figsize=(11.6, 9.6))
     ax.grid(True, axis="x", color=GRID, linewidth=0.7, zorder=0)
     ax.spines[["top", "right", "left"]].set_visible(False)
     off = np.linspace(-0.3, 0.3, len(keys))
@@ -93,25 +93,25 @@ def failure_modes(t, est, b, m, keep):
         for ki, k in enumerate(keys):
             r = float(np.exp(np.median(np.log(est[k].reindex(idx) / t.loc[idx]))))
             ax.hlines(ri + off[ki], 1, r, color=COL[k], linewidth=2.2, alpha=0.55, zorder=2)
-            ax.scatter(r, ri + off[ki], s=95, color=COL[k], edgecolor="white", linewidth=1.2, zorder=3,
+            ax.scatter(r, ri + off[ki], s=150, color=COL[k], edgecolor="white", linewidth=1.4, zorder=3,
                        label=NAME[k] if ri == 0 else None)
-        ax.text(1.62, ri, f"n = {len(idx)}", va="center", fontsize=13, color=INK2)
+        ax.text(1.48, ri, f"n = {len(idx)}", va="center", fontsize=16, color=INK2)
     ax.axvline(1, color=INK, linewidth=1.4, zorder=1)
     ax.set_xscale("log")
-    ax.set_xticks([0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4], ["0.5×", "0.6×", "0.7×", "0.8×", "0.9×", "1×", "1.2×", "1.4×"], fontsize=14)
+    ax.set_xticks([0.6, 0.8, 1, 1.25], ["0.6×", "0.8×", "1×", "1.25×"], fontsize=18)
     ax.minorticks_off()
-    ax.set_xlim(0.46, 1.75)
-    ax.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=16)
+    ax.set_xlim(0.5, 1.62)
+    ax.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=20)
     ax.set_ylim(len(rows) - 0.5, -0.5)
-    ax.set_xlabel("Median estimate / reference (1× = unbiased); 262 buildings without the 30 outliers", fontsize=14)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.45, 1.13), ncol=4, frameon=False, fontsize=14, handletextpad=0.2,
-              columnspacing=1.0)
+    ax.set_xlabel("Median estimate / reference (1× = unbiased)", fontsize=18)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.38, 1.17), ncol=2, frameon=False, fontsize=18, handletextpad=0.2,
+              columnspacing=1.2)
     fig.tight_layout()
     save(fig, "poster_failure_modes")
 
 
 def bands(panels, truth, name, unit):
-    fig, axes = plt.subplots(1, len(panels), figsize=(7.4, 7.6), sharey=True)
+    fig, axes = plt.subplots(1, len(panels), figsize=(8.4, 8.2), sharey=True)
     t = truth.dropna()
     order = t.sort_values().index
     rows = np.arange(len(order))
@@ -131,15 +131,15 @@ def bands(panels, truth, name, unit):
         x1 = max(hi.max(), t.max()) * 1.15
         ax.set_xlim(x0, x1)
         ticks = [v for v in (1, 10, 100, 1000) if x0 <= v <= x1]
-        ax.set_xticks(ticks, [f"{v:,}" for v in ticks], fontsize=12)
+        ax.set_xticks(ticks, [f"{v:,}" for v in ticks], fontsize=14)
         ax.minorticks_off()
         ax.set_ylim(-1, n)
         ax.set_yticks([])
         ax.spines[["top", "right", "left"]].set_visible(False)
         ax.grid(axis="x", color=GRID, linewidth=0.6, zorder=0)
-        ax.set_title(f"{title}\n{k} of {n} inside ±20% ({100 * k / n:.1f}%)", loc="left", fontsize=13.5, color=INK)
-        ax.set_xlabel(unit, fontsize=12)
-    axes[0].set_ylabel(f"{len(order)} buildings, sorted by reference (low → high)", fontsize=12)
+        ax.set_title(f"{title}\n{100 * k / n:.1f}% inside ±20%", loc="left", fontsize=17, color=INK)
+        ax.set_xlabel(unit, fontsize=14)
+    axes[0].set_ylabel(f"{len(order)} buildings, sorted by reference", fontsize=14)
     fig.tight_layout(w_pad=0.8)
     save(fig, name)
 
@@ -154,7 +154,7 @@ def main():
     W = wb_truth(t.index)
     P = wb_parts("20261116_wholebuilding-wb5").groupby("project_index")
     bands([("Model alone", P.A.mean()), ("+ mass route + benchmark", P.mid.mean())], W, "poster_bands_wholebuilding",
-          "Whole building A–C, kgCO$_2$e/m$^2$")
+          "kgCO$_2$e/m$^2$, log scale")
 
 
 if __name__ == "__main__":
