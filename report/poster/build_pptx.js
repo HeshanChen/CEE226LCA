@@ -137,7 +137,7 @@ para(c, "Target: the **enclosure**, stages A1–A3, kgCO₂e per m² of floor; a
 section(c, "Data");
 bullets(c, ["**292** North American buildings with a reference LCA (Benke et al. 2025).",
   "**Hit** = reference within ±20% of the estimate. Scored on **88 held-out** buildings.",
-  "**30 outliers** removed: LCAs without the enclosure (13), little or no glass (11), partial renovations (6)."]);
+  "**30 outliers**, kept in all scores: no enclosure in LCA (13), little or no glass (11), partial renovations (6)."]);
 section(c, "Why the plain prompt fails");
 {
   const half = (c.cw - 0.35) / 2, y0 = c.y;
