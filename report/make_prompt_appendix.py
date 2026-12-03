@@ -75,7 +75,7 @@ def main():
         "",
         fence(cfg.TASK_TEXTS["v4"]),
         "",
-        "## G. Task text v5 (answer-fitted variant, in-sample)",
+        "## G. Task text v5 (upper-bound check: fitted to the reference data, in-sample)",
         "",
         "In-sample by design: the calibration factors K and the benchmarks were fitted on the reference values of the "
         "262 cleaned buildings (`analysis/fit_v5_tables.py`, `results/v5_tables.json`), and the literature passages "
@@ -90,7 +90,7 @@ def main():
         "",
         fence(cfg.TASK_TEXTS["wb5"]),
         "",
-        "## H2. Task text wb6 (whole building, A-C; most fitted variant, in-sample)",
+        "## H2. Task text wb6 (whole building, A-C; upper-bound check, in-sample; 52.3% held-out with development tables)",
         "",
         "Built to keep the highest and lowest buildings on the curve: no use benchmark, a mass route calibrated by "
         "structural system x use and by region, and the typical range for the building's mass intensity band. "
@@ -133,8 +133,8 @@ def main():
         "Held-out: the 88 test buildings, which enter no table. v4's take-off uses component data from the literature; its "
         "benchmark by use is the median of the cleaned development buildings, the one value the literature does not give per use. "
         "wb5's tables printed here are fitted on all buildings; refitted on the development buildings only, the same arithmetic "
-        "covers 56.8% of the held-out buildings. A tighter fit of the whole-building tables (wb6, appendix_prompts.md) reaches "
-        "60.3% of all 292, in-sample. "
+        "covers 56.8% of the held-out buildings. Fitting the tables to the reference data itself (v5, wb6 in appendix_prompts.md) "
+        "is only an upper-bound check: 35.6% and 60.3% of all 292 in-sample, 52.3% held-out for wb6. "
         "Model: Claude Opus 5.5, medium reasoning effort. The estimate is the midpoint of the returned range, averaged over 3 runs (whole building: 1 run).",
         "",
         "## How to assemble a request",

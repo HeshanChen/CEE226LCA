@@ -275,7 +275,7 @@ RANGE_kgCO2e_per_m2: <low> - <high>
 (plain numbers only, no units or other text on these lines)
 ````
 
-## G. Task text v5 (answer-fitted variant, in-sample)
+## G. Task text v5 (upper-bound check: fitted to the reference data, in-sample)
 
 In-sample by design: the calibration factors K and the benchmarks were fitted on the reference values of the 262 cleaned buildings (`analysis/fit_v5_tables.py`, `results/v5_tables.json`), and the literature passages were selected because they agree with those values (`references/answer_guided_passages.md`).
 
@@ -425,7 +425,7 @@ RANGE_kgCO2e_per_m2: <low> - <high>
 (plain numbers only, no units or other text on these lines)
 ````
 
-## H2. Task text wb6 (whole building, A-C; most fitted variant, in-sample)
+## H2. Task text wb6 (whole building, A-C; upper-bound check, in-sample; 52.3% held-out with development tables)
 
 Built to keep the highest and lowest buildings on the curve: no use benchmark, a mass route calibrated by structural system x use and by region, and the typical range for the building's mass intensity band. In-sample by design (`analysis/fit_wb6_tables.py`, `results/wb6_tables.json`).
 

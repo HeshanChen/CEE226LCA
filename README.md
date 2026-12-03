@@ -24,7 +24,7 @@ It started from the course reference code, [eunicehjung/CEE226-BuildingLCA-LLM](
 | Enclosure A1–A3 (main study) | v4: literature take-off + benchmark by building type | **35.2%** (32.2%); plain prompt 20.5% (19.5%); one constant 28.4%; machine learning trained on the data 26–34% |
 | Whole building A–C (extension) | wb5: own estimate + mass route + benchmark (1 run) | **56.8%** (53.4%); model's own estimate alone 46.6% (44.5%) |
 
-The held-out buildings enter no table. A tighter fit to all buildings reaches 60.3% for the whole building (wb6), in-sample.
+The held-out buildings enter no table. Fitting the prompts to the reference data itself is only an upper-bound check: 35.6% (enclosure) and 60.3% (whole building) in-sample, and 52.3% held-out for the fitted whole-building prompt, so no design we tried beats v4 and wb5 on unseen buildings.
 
 ## Scope
 
@@ -128,9 +128,9 @@ python summarize_run.py 20261104_baseline-innate
 - **Ceiling** (`analysis/ceiling.py`): one constant for every building covers 27% (30% cleaned). A random forest or gradient boosting model trained on the dataset covers 26–28% (34% cleaned) in cross-validation. The whole-building A–C task of the course reference is easier: a constant covers 35% there.
 - **Prompt v4** (`analysis/weight_search.py`, `analysis/v4_study.py`): coverage 32.2% on all 292, 34.7% on the cleaned set, 35.2% on the 88 held-out buildings (37.0% cleaned test); bias 0.98; run-to-run CV 5.3%. It is more compressed than v3 (log–log slope 0.36 vs 0.59), so it is better for typical buildings and worse for unusual ones. See report Sections 12–13.
 
-### Fitted variants (prompt v5, whole building)
+### Upper-bound check (prompts v5, wb6)
 
-We also fitted prompts to the reference data as closely as possible. Prompt v5 (`analysis/fit_v5_tables.py`, `analysis/v5_study.py`) reaches 35.6% on all 292 buildings and 38.5% on the cleaned set. For the whole building, wb5 (`analysis/fit_wb_tables.py`, `analysis/wb_study.py`) reaches 53.4%, and wb6 (`analysis/fit_wb6_tables.py`, `analysis/wb6_study.py`) reaches **60.3%**, against 34–46% in the course reference results. wb6 drops the benchmark that pulled every building toward the average and tells the model the typical range for the building's mass, so the highest and lowest buildings stay on the curve (slope 0.81 vs 0.59; highest 15% inside the band 61.4% vs 31.8%). All of these are **in-sample**: their tables were fitted on the reference values they are scored on, and wb5/wb6 rely on `mass_total`, the inventory mass of the reference LCA itself. With its tables fitted on the development set only, wb6 covers 52.3% of the 88 test buildings; v4 remains the held-out enclosure result (35.2%). Band figures: `report/figures/fig_bands_enclosure.png`, `report/figures/fig_bands_wholebuilding.png`, `report/figures/fig_bands_wholebuilding_wb6.png`. See report Section 14.
+As a check, not a result, we also fitted prompt tables to the reference values themselves. The enclosure (v5, `analysis/fit_v5_tables.py`) rises only from 32.2% to 35.6% of all 292 buildings, in-sample, and none of the other designs we simulated went more than 2–3 points higher (`analysis/enclosure_v6_feasibility.md`). The whole building (wb6, `analysis/fit_wb6_tables.py`) reaches 60.3% in-sample but only 52.3% of the held-out buildings, below wb5 (56.8%). No prompt design we tried does better than v4 and wb5 on unseen buildings: the information in the features sets the limit.
 
 ### Feature study
 
