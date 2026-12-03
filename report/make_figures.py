@@ -207,11 +207,8 @@ def fig_v4():
     clean = t.index[~f.outlier]
     est = {"v1": estimates(RUNS["v1"]), "v3": estimates(RUNS["v3"]), "v4": estimates(V4_RUN)}
     keys = ["v1", "v3", "v4"]
-    if any((sr.RESULTS_ROOT / V5_RUN).glob("project-*_runs.csv")):
-        est["v5"] = estimates(V5_RUN)
-        keys.append("v5")
-    V4C = "#175E54"
-    col = {"v1": COL["v1"], "v3": COL["v3"], "v4": V4C, "v5": "#8C1515"}
+    V4C = "#8C1515"
+    col = {"v1": "#2E6DB4", "v3": "#1F8A70", "v4": V4C}   # poster colours; the fitted v5 is not drawn
     fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.0), gridspec_kw={"width_ratios": [1.25, 1]})
     ax = axes[0]
     style(ax)
