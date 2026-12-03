@@ -205,9 +205,9 @@ RANGE_kgCO2e_per_m2: <low> - <high>
 (plain numbers only, no units or other text on that line)
 ````
 
-## F. Task text v4 (weighted evidence; best held-out result)
+## F. Task text v4 (final enclosure prompt; best held-out result)
 
-Weighted evidence: the v3 take-off (A) and a benchmark by primary use (B), combined with equal weights. Benchmarks come from `results/benchmarks_dev.json` (cleaned development set); the literature facts are documented in `references/feature_keyed_facts.md`.
+Weighted evidence: the v3 take-off (A) and a benchmark by primary use (B), combined with equal weights. The literature supplies the component data; the benchmark by use comes from the cleaned development buildings (`results/benchmarks_dev.json`), because no independent published per-use values exist. The literature facts are documented in `references/feature_keyed_facts.md`.
 
 ````text
 Scope. Estimate the embodied carbon of the building enclosure as classified in this dataset (OmniClass "Shell - Enclosure"), life cycle stages A1-A3 only (raw material supply, transport to the factory, manufacturing). Exclude A4, A5, B, C and D. The enclosure includes:
@@ -275,7 +275,7 @@ RANGE_kgCO2e_per_m2: <low> - <high>
 (plain numbers only, no units or other text on these lines)
 ````
 
-## G. Task text v5 (answer-fitted, final enclosure prompt)
+## G. Task text v5 (answer-fitted variant, in-sample)
 
 In-sample by design: the calibration factors K and the benchmarks were fitted on the reference values of the 262 cleaned buildings (`analysis/fit_v5_tables.py`, `results/v5_tables.json`), and the literature passages were selected because they agree with those values (`references/answer_guided_passages.md`).
 
@@ -377,9 +377,9 @@ RANGE_kgCO2e_per_m2: <low> - <high>
 (plain numbers only, no units or other text on these lines)
 ````
 
-## H. Task text wb5 (whole building, A-C, answer-fitted)
+## H. Task text wb5 (final whole-building prompt, A-C)
 
-In-sample by design (`analysis/fit_wb_tables.py`, `results/wb_tables.json`).
+The tables printed here are fitted on all buildings (`analysis/fit_wb_tables.py`, `results/wb_tables.json`): 53.4% of all 292. Refitted on the development buildings only, the same arithmetic covers 56.8% of the 88 held-out buildings (`analysis/wb_heldout.py`).
 
 ````text
 Scope. Estimate the whole-building embodied carbon of the building below as its reference whole-building LCA reports it: life cycle stages A to C, for the element groups listed in lca_phys_scope (B substructure, S superstructure, E enclosure, C interior construction, F finishes), in kgCO2e per m2 of floor area.
@@ -425,7 +425,7 @@ RANGE_kgCO2e_per_m2: <low> - <high>
 (plain numbers only, no units or other text on these lines)
 ````
 
-## H2. Task text wb6 (whole building, A-C, answer-fitted; final whole-building prompt)
+## H2. Task text wb6 (whole building, A-C; most fitted variant, in-sample)
 
 Built to keep the highest and lowest buildings on the curve: no use benchmark, a mass route calibrated by structural system x use and by region, and the typical range for the building's mass intensity band. In-sample by design (`analysis/fit_wb6_tables.py`, `results/wb6_tables.json`).
 

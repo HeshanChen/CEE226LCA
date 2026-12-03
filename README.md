@@ -10,21 +10,21 @@ It started from the course reference code, [eunicehjung/CEE226-BuildingLCA-LLM](
 
 | Deliverable | File |
 |---|---|
-| **Final prompt** (v5, enclosure A1–A3; plus wb6, whole building A–C) | [`report/final_prompt.md`](report/final_prompt.md) |
+| **Final prompt** (v4, enclosure A1–A3; plus wb5, whole building A–C) | [`report/final_prompt.md`](report/final_prompt.md) |
 | Paper (ICML-style, all prompts in the appendix) | [`report/latex/main.pdf`](report/latex/main.pdf) |
 | Reports | [`report/report.md`](report/report.md) / [`report/report.pdf`](report/report.pdf) (English), [`report/report_zh.md`](report/report_zh.md) / [`report/report_zh.pdf`](report/report_zh.pdf) (中文) |
 | Poster (3 columns) and the printed prompt sheet | [`report/poster/poster.pptx`](report/poster/poster.pptx) / [`poster.pdf`](report/poster/poster.pdf); prompts: [`prompt_handout.pdf`](report/poster/prompt_handout.pdf) |
 | Weekly updates | [`report/weekly/`](report/weekly/) |
 | Talk (3 slides, 4–5 min; English and Chinese script in the speaker notes) | [`report/talk/talk.pptx`](report/talk/talk.pptx) / [`talk.pdf`](report/talk/talk.pdf) / [`script.md`](report/talk/script.md) |
 
-**Final result.** Share of the 292 buildings whose reference LCA lies within ±20% of the estimate (Claude Opus 5.5, medium effort, mean of 3 runs):
+**Final result.** Can an LLM estimate the embodied carbon of a building enclosure from early-design features? Yes, with the right prompt. Share of buildings whose reference LCA lies within ±20% of the estimate (Claude Opus 5.5, medium effort, mean of 3 runs), on the 88 held-out buildings (all 292 in brackets):
 
 | Target | Final prompt | Coverage |
 |---|---|---|
-| Enclosure A1–A3 | v5 | **35.6%** (38.5% after removing 30 rule-based outliers) |
-| Whole building A–C (course target) | wb6 (1 run) | **60.3%** (first version wb5: 53.4%; course reference results: 34–46%) |
+| Enclosure A1–A3 (main study) | v4: literature take-off + benchmark by building type | **35.2%** (32.2%); plain prompt 20.5% (19.5%); one constant 28.4%; machine learning trained on the data 26–34% |
+| Whole building A–C (extension) | wb5: own estimate + mass route + benchmark (1 run) | **56.8%** (53.4%); model's own estimate alone 46.6% (44.5%) |
 
-Following the course instruction, both final prompts are fitted to the reference data, so these numbers are in-sample. With its benchmark fitted on a development set only, the same structure (v4) covers 35.2% of 88 held-out buildings.
+The held-out buildings enter no table. A tighter fit to all buildings reaches 60.3% for the whole building (wb6), in-sample.
 
 ## Scope
 
@@ -105,7 +105,7 @@ python summarize_run.py 20261104_baseline-innate
 
 ## Report
 
-**[`report/report.md`](report/report.md)** (English) / **[`report/report_zh.md`](report/report_zh.md)** (中文) covers the data, setup, baseline, error analysis (why the model under- and overestimates), prompts v2 and v3, the envelope-document condition, the held-out evaluation, the feature study, the outlier and ceiling analysis, and the final prompt v4 (weighted evidence). The paper is [`report/latex/main.pdf`](report/latex/main.pdf). The final prompt is in [`report/appendix_prompts.md`](report/appendix_prompts.md), generated from `experiment_config.py`.
+**[`report/report.md`](report/report.md)** (English) / **[`report/report_zh.md`](report/report_zh.md)** (中文) covers the data, setup, baseline, error analysis (why the model under- and overestimates), prompts v2 and v3, the envelope-document condition, the held-out evaluation, the feature study, the outlier and ceiling analysis, and the final prompt v4 (literature take-off + benchmark by building type). The paper is [`report/latex/main.pdf`](report/latex/main.pdf). The final prompt is in [`report/appendix_prompts.md`](report/appendix_prompts.md), generated from `experiment_config.py`.
 
 ## Experiment log
 
@@ -119,8 +119,8 @@ python summarize_run.py 20261104_baseline-innate
 | 4 | `20261105_domain-envelope` | Prompt v1 + four envelope-focused documents in context (30k characters each) | 292 × 1 | 15.8% | 85.3 | 51.1% | – |
 | 5 | `20261116_prompt-v4` | **Prompt v4 (final)**: equal weight on the v3 take-off and on a benchmark by primary use fitted on the cleaned development set; attention order for the features; out-of-scope rule; feature-keyed literature facts | 292 × 3 | **32.2%** (27.1–37.8%) | **73.0** | 33.9% | **5.3%** |
 | 6 | `20261116_prompt-v5` | **Prompt v5 (fitted to the reference data, in-sample)**: v4's take-off × a calibration factor by use and envelope-area-given, plus a benchmark by use × storeys, both fitted on all 262 cleaned buildings; answer-guided literature passages | 292 × 3 | **35.6%** (30.3–41.3%) | 71.3 | 31.3% | 5.0% |
-| 7 | `20261116_wholebuilding-wb5` | Whole building A–C (the course target), fitted: own estimate 20% + mass route (`mass_total` × carbon per kg) 50% + benchmark by use × structure 30% | 292 × 1 | **53.4%** (47.7–59.1%) | – | – | – |
-| 8 | `20261116_wholebuilding-wb6` | **Whole building, wb6 (V6, final)**: no benchmark; mass route calibrated by structural system × use and by region (90%) + own estimate (10%); final value kept inside the typical range (5th–95th percentile) for the building's mass intensity band. Log–log slope 0.81 (wb5: 0.59) | 292 × 1 | **60.3%** (54.6–65.7%) | – | – | – |
+| 7 | `20261116_wholebuilding-wb5` | **Whole building A–C, wb5 (final)**: own estimate 20% + mass route (`mass_total` × carbon per kg) 50% + benchmark by use × structure 30%; 56.8% of the 88 held-out buildings with tables refitted on the development set (`analysis/wb_heldout.py`) | 292 × 1 | **53.4%** (47.7–59.1%) | – | – | – |
+| 8 | `20261116_wholebuilding-wb6` | **Whole building, wb6 (V6, fitted, in-sample)**: no benchmark; mass route calibrated by structural system × use and by region (90%) + own estimate (10%); final value kept inside the typical range (5th–95th percentile) for the building's mass intensity band. Log–log slope 0.81 (wb5: 0.59) | 292 × 1 | **60.3%** (54.6–65.7%) | – | – | – |
 
 ### Outliers, the data ceiling and prompt v4
 
@@ -128,9 +128,9 @@ python summarize_run.py 20261104_baseline-innate
 - **Ceiling** (`analysis/ceiling.py`): one constant for every building covers 27% (30% cleaned). A random forest or gradient boosting model trained on the dataset covers 26–28% (34% cleaned) in cross-validation. The whole-building A–C task of the course reference is easier: a constant covers 35% there.
 - **Prompt v4** (`analysis/weight_search.py`, `analysis/v4_study.py`): coverage 32.2% on all 292, 34.7% on the cleaned set, 35.2% on the 88 held-out buildings (37.0% cleaned test); bias 0.98; run-to-run CV 5.3%. It is more compressed than v3 (log–log slope 0.36 vs 0.59), so it is better for typical buildings and worse for unusual ones. See report Sections 12–13.
 
-### Fitting the reference data (prompt v5, whole building)
+### Fitted variants (prompt v5, whole building)
 
-The course instruction for the last iteration was to fit the reference data. Prompt v5 (`analysis/fit_v5_tables.py`, `analysis/v5_study.py`) reaches 35.6% on all 292 buildings and 38.5% on the cleaned set. For the whole building, wb5 (`analysis/fit_wb_tables.py`, `analysis/wb_study.py`) reaches 53.4%, and wb6 (`analysis/fit_wb6_tables.py`, `analysis/wb6_study.py`) reaches **60.3%**, against 34–46% in the course reference results. wb6 drops the benchmark that pulled every building toward the average and tells the model the typical range for the building's mass, so the highest and lowest buildings stay on the curve (slope 0.81 vs 0.59; highest 15% inside the band 61.4% vs 31.8%). All of these are **in-sample**: their tables were fitted on the reference values they are scored on, and wb5/wb6 rely on `mass_total`, the inventory mass of the reference LCA itself. With its tables fitted on the development set only, wb6 covers 52.3% of the 88 test buildings; v4 remains the held-out enclosure result (35.2%). Band figures: `report/figures/fig_bands_enclosure.png`, `report/figures/fig_bands_wholebuilding.png`, `report/figures/fig_bands_wholebuilding_wb6.png`. See report Section 14.
+We also fitted prompts to the reference data as closely as possible. Prompt v5 (`analysis/fit_v5_tables.py`, `analysis/v5_study.py`) reaches 35.6% on all 292 buildings and 38.5% on the cleaned set. For the whole building, wb5 (`analysis/fit_wb_tables.py`, `analysis/wb_study.py`) reaches 53.4%, and wb6 (`analysis/fit_wb6_tables.py`, `analysis/wb6_study.py`) reaches **60.3%**, against 34–46% in the course reference results. wb6 drops the benchmark that pulled every building toward the average and tells the model the typical range for the building's mass, so the highest and lowest buildings stay on the curve (slope 0.81 vs 0.59; highest 15% inside the band 61.4% vs 31.8%). All of these are **in-sample**: their tables were fitted on the reference values they are scored on, and wb5/wb6 rely on `mass_total`, the inventory mass of the reference LCA itself. With its tables fitted on the development set only, wb6 covers 52.3% of the 88 test buildings; v4 remains the held-out enclosure result (35.2%). Band figures: `report/figures/fig_bands_enclosure.png`, `report/figures/fig_bands_wholebuilding.png`, `report/figures/fig_bands_wholebuilding_wb6.png`. See report Section 14.
 
 ### Feature study
 

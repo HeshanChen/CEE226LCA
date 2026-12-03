@@ -5,21 +5,20 @@ A CEE226 Group 8 course project. Its original title was *Climate- and Use-Specif
 
 > 中文版：[`report_zh.md`](report_zh.md). Both versions have the same content; the final prompt is the English text in Appendix A.
 >
-> Status: complete. Prompts v1–v5 were run 3 times on each of the 292 buildings, with an envelope-document domain condition (Section 8.2), a held-out evaluation (Section 9), a feature study (Section 10), an outlier and ceiling analysis (Section 12), and fitted prompts for the enclosure and the whole building (Section 14). v4 is the best held-out prompt, v5 the best fitted (in-sample) enclosure prompt and wb6 the final whole-building prompt (Appendix A).
+> Status: complete. Prompts v1–v5 were run 3 times on each of the 292 buildings, with an envelope-document domain condition (Section 8.2), a held-out evaluation (Section 9), a feature study (Section 10), an outlier and ceiling analysis (Section 12), and fitted prompts for the enclosure and the whole building (Section 14). v4 is the final enclosure prompt (best held-out result) and wb5 the final whole-building prompt; v5 and wb6 are fitted variants, in-sample (Appendix A).
 > Every number in this report can be regenerated with the commands in Appendix B.
 
 ## 1. Summary
 
-**Final result (the deliverable).** The final prompt, v5, has the model build a component take-off, calibrate it by building use, and average it with a benchmark by use and storey count. Following the course instruction, its tables are fitted to the reference data.
+**Final result (the deliverable).** Can an LLM estimate the embodied carbon of a building enclosure from early-design features? Yes, with the right prompt. The final prompt, v4, has the model build a component take-off from literature data and weigh it equally against a benchmark by building type. Coverage is given on the 88 held-out buildings, which enter no table, with all 292 buildings in brackets.
 
-- **Enclosure A1–A3:** **35.6%** of all 292 buildings fall within ±20% of the reference LCA, and **38.5%** after 30 rule-based outliers are removed; no bias, run-to-run variation 5%.
-- **Whole building A–C** (the course's original target): prompt wb6 reaches **60.3%**, against 34–46% in the course reference results (first version wb5: 53.4%). It rests on the inventory mass and keeps each estimate inside the typical range for the building's mass, so its estimates follow high- and low-carbon buildings far more closely (log–log slope 0.81, against 0.59 for wb5).
-- Both numbers are **in-sample**. With its benchmark fitted on a development set only, the same structure (v4) covers 35.2% of 88 held-out buildings.
-- **30 buildings (10.3%) are removed as outliers** (Section 2.1):
+- **Enclosure A1–A3 (main study):** **35.2%** of the held-out buildings fall within ±20% of the reference LCA (32.2%), against 20.5% (19.5%) for a plain prompt, 28.4% for one constant and 26–34% for machine learning trained on the dataset. No bias (0.98), run-to-run variation 5.3%, and every estimate comes with a readable take-off.
+- **Whole building A–C (extension):** prompt wb5 combines the model's own estimate, a mass route (`mass_total` × carbon per kg) and a benchmark by building type: **56.8%** of the held-out buildings (53.4%). The model's own estimate alone covers 46.6% (44.5%). A tighter fit to all buildings (wb6) reaches 60.3%, in-sample.
+- **Where v4's numbers come from:** the literature supplies the component data (intensities, assembly priors, wall and window ratios, the XPS rules). Typical values from the dataset fill only the gaps where no published number exists: the benchmark by use (published per-use values are analyses of this same dataset; the one independent value, offices at about 78 kgCO2e/m², matches ours, 79), the value for LCAs that did not assess the enclosure, and the envelope-to-floor ratio by storey count.
+- **30 outliers (10.3%), kept in all scores** (Section 2.1):
   - 13 LCAs that never assessed the enclosure;
-  - 11 new buildings whose inventory holds no or almost no glass;
-  - 5 renovations and fit-outs that touched little of the enclosure;
-  - one re-cladding divided by a small renovated floor area.
+  - 11 new buildings whose inventory holds little or no glass;
+  - 6 partial renovations: 5 that touched little of the enclosure and one re-cladding divided by a small renovated floor area.
 
   Their reference values describe the source study, not the building: every prompt places at most 5 of the 30 within ±20%.
 - Full text of the final prompt: [`final_prompt.md`](final_prompt.md) (also Appendix A).
@@ -66,7 +65,7 @@ Prompt v3 does exactly that (Section 8):
 - It has no bias (0.98) and a run-to-run variation of 5.3%.
 - The price is more compression: better for typical buildings, worse for unusual ones.
 
-**Fitting the reference data** (Section 14). Following the course instruction to fit the data, a final prompt fitted to the reference values (v5, in-sample) reaches **35.6%** of all buildings and **38.5%** of the cleaned set. The same approach applied to the course's whole-building A–C target reaches **53.4%** (wb5) and, once the benchmark that pulled every building toward the average is replaced by a typical range for the building's mass, **60.3%** (wb6; one run each), against 34–46% in the course reference results. There the inventory mass `mass_total`, a feature taken from the reference LCA itself, does most of the work.
+**Fitted variants and the whole building** (Section 14). Fitted to all reference values, the enclosure prompt v5 reaches 35.6% of all 292 buildings in-sample, a few points above v4, so fitting adds little. For the whole building, wb5 covers **56.8%** of the held-out buildings with its tables refitted on the development set (53.4% of all 292 with the printed tables), and a tighter in-sample fit that replaces the benchmark by a typical range for the building's mass (wb6) **60.3%**. There the inventory mass `mass_total`, a feature taken from the reference LCA itself, does most of the work.
 
 **Scope relative to the proposal.** After the Nov 3 check-in we adopted the course's dataset-based design:
 - The ground truth is the reported enclosure A1–A3 GWP of 292 real projects, not three modelled wall assemblies. The unit is per m² of floor area, and only GWP is evaluated.
@@ -89,7 +88,7 @@ Prompt v3 does exactly that (Section 8):
 | Material group | Share | Largest item |
 |---|---|---|
 | Insulation | 26.4% | XPS 15.5% of the enclosure total (59% of insulation) |
-| Aluminum | 22.0% | extrusions 17.4% |
+| Aluminum | 22.1% | extrusions 17.4% |
 | Windows and frames | 9.7% | aluminum storefront / curtain wall 7.3% |
 | Concrete | 8.9% | precast 3.4% |
 | Glazing | 7.8% | IGU 4.0% |
@@ -119,11 +118,11 @@ XPS in this dataset carries **43.6 kgCO2e/kg**, against 1.2 for high-density min
 - Climate does not reach significance (p = 0.26): 80.6 in warm zones (1–3), 85.9 in zone 4, 95.1 in cold zones (5–8).
 - Per m² of floor area, use (through glazing share and envelope-to-floor ratio) shapes enclosure carbon more than climate (through insulation).
 
-![Figure 2.1: Share of enclosure A1–A3 GWP by material group, 292 projects. XPS alone is 15.5%.](figures/fig_composition.png)
+![Figure 2.1: Where enclosure carbon comes from: share of enclosure A1–A3 GWP by material group, 292 projects. HFC-blown XPS insulation alone is 15.5%.](poster/figs/poster_composition.png)
 
-### 2.1 The 30 buildings removed as outliers, and what is wrong with their data
+### 2.1 The 30 outlier buildings, and what is wrong with their data
 
-Three rules flag a reference value (`analysis/outliers.py`). They look only at the reference LCA and the features, never at an LLM estimate, so the cleaned set does not depend on which buildings a prompt happens to get right. `analysis/outlier_details.py` opens the reference LCA of each flagged building; `analysis/outlier_details.md` lists every inventory item.
+The 30 outliers are kept in every score; they are left out only where tables are fitted and in the failure analysis (262 buildings). Three rules flag a reference value (`analysis/outliers.py`). They look only at the reference LCA and the features, never at an LLM estimate, so the cleaned set does not depend on which buildings a prompt happens to get right. `analysis/outlier_details.py` opens the reference LCA of each flagged building; `analysis/outlier_details.md` lists every inventory item.
 
 | Rule | What it flags | Buildings |
 |---|---|---|
@@ -298,9 +297,8 @@ The model leans on geometry more than the data justifies. The envelope-to-floor-
 
 R-values, WWR, building size, completion year and `lca_ec_reductions` each correlate weakly with the error (|r| ≤ 0.26). Consistency across runs is acceptable: the median CV is 17%, the mean 19%.
 
-![Figure 5.1: Median estimate/reference by reference bin; all prompts compress](figures/fig_bins.png)
 
-![Figure 5.2: Subgroups behind each failure mode, by prompt](figures/fig_diagnostics.png)
+![Figure 5.1: Failure modes by version: median estimate/reference by group, 262 buildings without outliers, prompts v1–v4](poster/figs/poster_failure_modes.png)
 
 ## 6. Prompt v2
 
@@ -456,7 +454,7 @@ During run 2 a container restart interrupted the six subagents after 130 of the 
 
 **Best of the first three.** v3 is the best of prompts v1–v3 by coverage, RMSE, bias, log error and consistency (Appendix A, section E). The final prompt is v4 (Section 13).
 
-![Figure 8.1: Estimate vs reference for v1 and v3 (1:1 line, ±20% band)](figures/fig_scatter_v1_v3.png)
+![Figure 8.1: Estimate vs reference for v1, v3 and v4, the same 292 buildings in every panel; coloured = inside ±20%, grey = outside; black line = median per reference bin](poster/figs/poster_scatter.png)
 
 ![Figure 8.2: Coverage (95% CI) and median absolute log error, all 292 and test 88](figures/fig_prompts.png)
 
@@ -643,7 +641,7 @@ Two things follow:
 1. v3 (25.0%) and v1 (19.5%) were both **below** the constant. The bottom-up take-off adds building-specific information but also noise.
 2. The features support roughly 30–35% coverage on unseen buildings. A prompt that honestly reaches the low thirties is at the limit of the data; coverage far above that could only come from fitting the buildings that are scored.
 
-## 13. Prompt v4: weighted evidence
+## 13. Prompt v4 (final): literature take-off and benchmark
 
 v4 gives the model a second source of evidence and tells it how to weigh the two. It was designed on the cleaned development set only; the test buildings were not used.
 
@@ -652,9 +650,11 @@ v4 gives the model a second source of evidence and tells it how to weigh the two
 **Two sources, 50% each.**
 
 - **A, bottom-up (50%):** the v3 take-off, i.e. areas × likely assemblies × sourced component intensities.
-- **B, benchmark (50%):** the median enclosure value of reference LCAs with the same primary use, fitted on the 181 cleaned development buildings (`results/benchmarks_dev.json`).
+- **B, benchmark by building use (50%):** benchmarking by use is standard practice (CLF Embodied Carbon Benchmark Report), but we found no independent source that gives enclosure values per m² of floor for each North American use. The published per-use values are analyses of this same dataset, so they include our test buildings. We therefore fill this gap with the median of the 181 cleaned development buildings (`results/benchmarks_dev.json`). Where an independent value exists it agrees: WBCSD and Arup's office cases give 84 kgCO2e/m² for A1–A5, about 78 for A1–A3, against our 79.
 
 The model reports A and B, then a range centred on 0.5A + 0.5B.
+
+**Where the numbers come from.** The literature supplies the component data: intensities, assembly priors, wall-area and WWR ratios, and the XPS rules. Typical values from the dataset fill only the gaps where we found no published number: the benchmark by use and the value for LCAs that did not assess the enclosure (both from the reference values of the development buildings), and the envelope-to-floor ratio by storey count (from the features; no published table exists).
 
 | Use | n | B | Use | n | B |
 |---|---|---|---|---|---|
@@ -732,9 +732,9 @@ The last four columns are for all 292 buildings.
 
 **What the literature facts did.** They did not change the take-off's error: v4's bottom-up value has the same median log error as v3 (0.424 vs 0.426, p = 0.65), and its values are about 11% lower. The facts made the reasoning more specific (areas split into roof, slab and wall; cladding chosen by use) without making it more accurate. The accuracy gain comes from the benchmark.
 
-## 14. Fitting the reference data: prompt v5 and the whole building
+## 14. Fitted variants (v5, wb6) and the whole building (wb5)
 
-For the final iteration the course instruction was to fit the reference data as closely as possible. We built two answer-fitted prompts. Both are **in-sample by design**: their tables were fitted on the same reference values they are scored on. Their coverage shows how far an LLM can be steered toward a known dataset, not how well it generalises; v4 (Section 13) remains the held-out result.
+We also built prompts whose tables are fitted to the reference data as closely as possible. Both are **in-sample by design**: their tables were fitted on the same reference values they are scored on. Their coverage shows how far an LLM can be steered toward a known dataset, not how well it generalises; v4 (Section 13) remains the held-out result.
 
 ### 14.1 Prompt v5 (enclosure)
 
@@ -790,15 +790,17 @@ The weights were chosen with a simulated take-off, because no whole-building est
 | **wb6: 0.9 M′ + 0.1 A, kept inside the typical range (in-sample; Section 14.3)** | **60.3%** |
 | Random forest on the 48 features, cross-validated | 57.2% |
 
-**Results.** wb5 covers 53.4% of all buildings (156 of 292; CI 47.7–59.1%) and 55.9% without the 13 extreme values, with no bias (1.04). The model applied all three steps in 100% of answers. Three caveats:
+**Held-out.** With F and B refitted on the development buildings only and the estimate recomputed from each answer's own A (`analysis/wb_heldout.py`), wb5 covers **56.8%** of the 88 held-out buildings. The model's own estimate alone covers 46.6%, the mass route 43.2%, the benchmark 42.0% and one constant (the development median, 441) 36.4%: the combination beats each of its parts.
 
-- The result is in-sample.
+**Results with the printed tables.** wb5 covers 53.4% of all buildings (156 of 292; CI 47.7–59.1%) and 55.9% without the 13 extreme values, with no bias (1.04). The model applied all three steps in 100% of answers. Three caveats:
+
+- With the printed tables the result is in-sample; the held-out numbers are above.
 - `mass_total` is the inventory mass of the reference LCA itself, so it is not known at early design, and it does most of the work.
 - The model's own estimate was written in the same answer as M and B, so its 44.5% may be anchored by them.
 
 **Why the whole building is easier.** Its values are less spread out (standard deviation of the log value 0.66, against 0.98 for the enclosure). Moreover, `mass_total` nearly fixes the whole-building result: carbon per kg varies with a log standard deviation of only 0.46. For the enclosure, the inventory mass of the whole building says little, which is why the same approach reaches 35.6% there and 53.4–60.3% for the whole building.
 
-![Figure 14.2: Whole building A–C in the same format. Left: the model's own estimate only (44.5%). Right: wb5, combining the own estimate, the mass route and the benchmark (53.4%, in-sample).](figures/fig_bands_wholebuilding.png)
+![Figure 14.2: Whole building A–C, every building sorted by reference value. Left: the model's own estimate only (44.5% of all 292; 46.6% held-out). Right: wb5, combining the own estimate, the mass route and the benchmark (53.4% of all 292 with the printed tables; 56.8% of the held-out buildings with development tables).](poster/figs/poster_bands_wholebuilding.png)
 
 ### 14.3 wb6 (V6): keeping the extremes on the curve
 
@@ -867,7 +869,7 @@ Two caveats:
 
 ## Appendix A. Prompts
 
-See [`appendix_prompts.md`](appendix_prompts.md): system prompt, shared context, task texts v1, v2, v3, v4 (best held-out), **v5 (fitted, final enclosure prompt)**, wb5 and **wb6 (whole building; wb6 final)**, an example building block, and the subagent instruction template.
+See [`appendix_prompts.md`](appendix_prompts.md): system prompt, shared context, task texts v1, v2, v3, **v4 (final enclosure prompt, best held-out)**, v5 (fitted variant, in-sample), **wb5 (final whole-building prompt)** and wb6 (fitted variant, in-sample), an example building block, and the subagent instruction template.
 
 ## Appendix B. Reproduction
 
