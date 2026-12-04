@@ -65,28 +65,28 @@ So, can an LLM estimate embodied carbon at early design? Yes, with the right pro
 \section{Introduction}
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.94\textwidth]{\figdir/fig_method.png}
-\caption{One loop per prompt version. Top: each turn runs a prompt on 292 buildings three times, scores it against the reference LCAs and diagnoses the 876 answers; then one thing changes. Middle: what each version took from the literature (upper lane) and from our analyses (lower lane); method advice (v2) and whole papers in the context (documents) made the estimates worse and were dropped. Bottom: coverage on the 88 held-out buildings, all 292 in brackets; the dashed line is one constant for every building (28.4\%). The enclosure is the main study, the whole building an extension.}
+\includegraphics[width=0.9\textwidth]{\figdir/fig_method.png}
+\caption{One loop per prompt version. Top: each turn runs a prompt three times on 292 buildings, scores it against the reference LCAs and diagnoses the 876 answers; then one thing changes. Middle: what each version took from the literature (upper lane) and from our own analyses (lower lane). Method advice (v2) and whole papers in the context (documents) made the estimates worse and were dropped. Bottom: coverage on the 88 held-out buildings, with all 292 in brackets; the dashed line is one constant for every building (28.4\%). The enclosure is the main study; the whole building is an extension.}
 \label{fig:method}
 \end{figure*}
 
-Early design decisions fix most of a building's embodied carbon, and the exterior enclosure is among the most consequential and variable of them. Early-stage LCA is hard because design information is sparse and the hand-off to an LCA practitioner is slow. Large language models (LLMs) have been shown to support early-stage whole-building LCA through in-context learning, with domain knowledge improving on innate knowledge~\cite{jung2026}.
+Most of a building's embodied carbon is fixed by decisions made early in design, and the exterior enclosure is one of the largest and most variable parts of it. Yet a life cycle assessment (LCA) is hard to do at that stage: design information is sparse, and handing the design to an LCA practitioner takes time. Large language models (LLMs) may help. Given building features in their prompt, they can estimate whole-building embodied carbon, and domain knowledge improves on what they know by themselves~\cite{jung2026}.
 
-We ask whether an LLM can estimate the embodied carbon of a building enclosure from the 48 features known at early design, before any LCA exists, and which prompt design makes it better. We focus on the enclosure and the product stage (A1--A3), where material choices dominate, and extend the approach to the whole building (A--C). Three questions guide the work:
+This paper asks whether an LLM can estimate the embodied carbon of a building enclosure from the 48 features known at early design, before any LCA exists, and which prompt design makes it better. We study the product stage (A1--A3), where material choices dominate, and then extend the approach to the whole building (stages A--C). Three questions guide the work:
 \begin{enumerate}[label=\textbf{Q\arabic*},itemsep=1pt,topsep=3pt]
 \item How accurately does an LLM estimate enclosure A1--A3 carbon from early-design features, and why does it fail?
 \item Which prompt changes help, and which do not?
 \item What limits the estimate?
 \end{enumerate}
-We work in a loop (Fig.~\ref{fig:method}): run a prompt on 292 buildings three times, score it against reference LCAs, read the model's answers to diagnose its errors, change one thing and run again. Our answer to the main question is yes, with the right prompt. Literature distilled into numbers, weighed against a benchmark by building type, brings the model from one building in five to more than one in three within $\pm$20\% on held-out buildings, as good as machine learning trained on the same data.
+We worked in a loop (Fig.~\ref{fig:method}). Each turn runs a prompt three times on 292 buildings, scores it against reference LCAs and reads the model's answers to find out why it fails; then one thing changes. The short answer to our question is yes, with the right prompt. When literature is distilled into numbers and weighed against a benchmark by building type, the share of held-out buildings estimated within $\pm$20\% rises from one in five to more than one in three. That is as good as machine learning trained on the same data.
 
-\textbf{Related work.} Benchmark studies report embodied carbon by building type from collections of whole-building LCAs~\cite{clfbench,carbenmats}. Early-design LCA trades detail for speed, with known biases: a complete inventory gives 18--42\% more than a typical detailed LCA~\cite{zimmermann}, and process LCAs underestimate by up to 50\%~\cite{heinonen}. Jung et al.~\cite{jung2026} prompt an LLM with building features and domain papers to estimate the whole-building intensity. We follow their setting but target the enclosure, where the assembly rather than the size of the building sets the carbon, and we diagnose the model's answers instead of only scoring them.
+\textbf{Related work.} Benchmark studies collect whole-building LCAs and report typical embodied carbon by building type~\cite{clfbench,carbenmats}. Early-design LCA trades detail for speed, and its biases are known: a complete inventory gives 18--42\% more than a typical detailed LCA~\cite{zimmermann}, and process LCAs underestimate by up to 50\%~\cite{heinonen}. Jung et al.~\cite{jung2026} prompt an LLM with building features and domain papers to estimate whole-building carbon. We follow their setting with two differences. We target the enclosure, where the assembly, not the size of the building, sets the carbon. And we read the model's answers to diagnose its errors, rather than only scoring them.
 
 \section{Data}
 \label{sec:data}
-\textbf{Reference LCAs.} The harmonized dataset of Benke et al.~\cite{benke2025} (CC~BY~4.0) holds 927,950 material-level LCA results for 292 projects in the US and Canada, with 48 early-stage features per project. We keep OmniClass \texttt{Shell - Enclosure} and stage A1--A3 (55,807 rows) and divide by floor area: \texttt{bldg\_cfa} for new construction and renovated plus added GFA for the 49 renovations, which reproduces the dataset's own normalization. The enclosure includes windows, doors and roofs. Values have a median of 78.0~\coe{}, a mean of 95.6 and a range of 0.49--513.9; the enclosure is a median 19\% of whole-building A--C carbon, which is our second target.
+\textbf{Reference LCAs.} We use the harmonized dataset of Benke et al.~\cite{benke2025} (CC~BY~4.0): 927,950 material-level LCA results for 292 projects in the US and Canada, with 48 early-stage features per project. From it we take the OmniClass element \texttt{Shell - Enclosure} at stage A1--A3 (55,807 rows), which includes windows, doors and roofs. We divide by floor area: \texttt{bldg\_cfa} for new construction, and renovated plus added GFA for the 49 renovations. This reproduces the dataset's own normalization. The enclosure values have a median of 78.0~\coe{}, a mean of 95.6 and a range of 0.49--513.9. The enclosure is a median 19\% of whole-building A--C carbon, our second target.
 
-\textbf{Composition.} Insulation (26.4\%) and aluminum (22.1\%) dominate enclosure carbon (Fig.~\ref{fig:composition}). XPS alone is 15.5\%, at 43.6~kgCO$_2$e/kg against 1.2 for mineral wool and 3.1 for polyiso: the HFC-blown product that Tally and One Click LCA modelled in the assessment years. 149 projects contain XPS. Building use matters more than climate: across the 233 new buildings, medians run from 53.6~\coe{} for multifamily to 157.2 for transport hubs (Kruskal--Wallis $p<10^{-6}$), while the climate groups differ less and not significantly (80.6 in warm zones 1--3, 85.9 in zone~4 and 95.1 in cold zones 5--8; $p=0.26$). Per m$^2$ of floor, use acts through the glazing share and the envelope-to-floor ratio, climate only through insulation.
+\textbf{Composition.} Insulation (26.4\%) and aluminum (22.1\%) dominate enclosure carbon (Fig.~\ref{fig:composition}). XPS insulation alone accounts for 15.5\%. It is the HFC-blown product that Tally and One Click LCA modelled in the assessment years, at 43.6~kgCO$_2$e/kg, compared with 1.2 for mineral wool and 3.1 for polyiso; 149 projects contain it. Building use matters more than climate. Across the 233 new buildings, median values range from 53.6~\coe{} for multifamily to 157.2 for transport hubs (Kruskal--Wallis $p<10^{-6}$). Climate groups differ less, and not significantly: 80.6 in warm zones 1--3, 85.9 in zone~4 and 95.1 in cold zones 5--8 ($p=0.26$). Per m$^2$ of floor, use acts through the glazing share and the envelope-to-floor ratio; climate acts only through insulation.
 
 \begin{figure}[t]
 \centering
@@ -95,9 +95,9 @@ We work in a loop (Fig.~\ref{fig:method}): run a prompt on 292 buildings three t
 \label{fig:composition}
 \end{figure}
 
-\textbf{Hits and held-out buildings.} An estimate is a hit when the reference lies within $\pm$20\% of it; coverage is the share of hits. 88 buildings are held out as a test set, stratified on project type and climate (seed 226). No table and no prompt choice was fitted on them. We report held-out coverage first and coverage of all 292 buildings in brackets.
+\textbf{Hits and held-out buildings.} An estimate counts as a hit when the reference value lies within $\pm$20\% of it, and coverage is the share of hits. We hold out 88 buildings as a test set, stratified by project type and climate (seed 226). No table and no prompt choice was fitted on them. Throughout, we report coverage on these held-out buildings first, with coverage of all 292 buildings in brackets.
 
-\textbf{Outliers.} 30 reference values (10.3\%) do not describe a building's enclosure: the source LCA did not assess the enclosure (13), a new building's inventory holds little or no glass (11), or a partial renovation divides a small amount of enclosure work by a floor area it does not match (6). Three fixed rules flag them from the reference LCA and the features alone, never from an LLM estimate (\path{analysis/outliers.py}; Table~\ref{tab:outliers}; every building in Appendix~\ref{app:outliers}). They are kept in all scores and left out only where tables are fitted and in the failure analysis (262 buildings).
+\textbf{Outliers.} Of the 292 reference values, 30 (10.3\%) do not describe a building's enclosure (Table~\ref{tab:outliers}; every building in Appendix~\ref{app:outliers}). In 13 the source LCA did not assess the enclosure; in 11 a new building's inventory holds little or no glass; and in 6 a partial renovation divides a small amount of enclosure work by a floor area it does not match. Three fixed rules flag them, using only the reference LCA and the features, never an LLM estimate (\path{analysis/outliers.py}). The outliers stay in every score. They are left out only when tables are fitted and in the failure analysis, which uses the other 262 buildings.
 
 \begin{table}[t]
 \centering\footnotesize
@@ -119,65 +119,65 @@ Whole facade divided by a small renovated floor area & 1 & a full re-cladding of
 
 \section{Method}
 \label{sec:method}
-\textbf{Model and runs.} Each estimate comes from a Claude Code subagent (Claude Opus~5.5, medium effort). A subagent reads only its task file and writes only its answers; it has no web access, no code execution and no access to the reference values. A task file holds the system prompt, the feature glossary and 48--49 buildings, each with its features and the task text (Appendix~\ref{app:prompts}), and the model is told to treat every building independently. Each prompt version is run three times on all 292 buildings (876 answers) in six chunks that are identical across versions, so results pair building by building. The model returns a range; the estimate is the mean of the three midpoints. We accept a lower bound of 0, because renovations that leave the envelope untouched have reference values near zero.
+\textbf{Model and runs.} Each estimate comes from a Claude Code subagent running Claude Opus~5.5 at medium effort. A subagent reads only its task file and writes only its answers. It has no web access, no code execution and no access to the reference values. Each task file holds the system prompt, the feature glossary and 48--49 buildings, each with its features and the task text (Appendix~\ref{app:prompts}); the model is told to treat every building independently. We run each prompt version three times on all 292 buildings (876 answers), in six chunks that are identical across versions, so results can be compared building by building. The model returns a range, and our estimate is the mean of the three midpoints. We accept a lower bound of 0, because renovations that leave the envelope untouched have reference values near zero.
 
-\textbf{Prompt and answer format.} Every request has three parts: a system prompt that sets the role, a shared context (an instruction to treat each building from scratch, the glossary of the 48 features and the task text) and the building's features, one \texttt{field: value} line per non-empty feature. The task text defines the enclosure as the dataset classifies it, asks for the reasoning steps and ends with a range on a fixed last line (\texttt{RANGE\_kgCO2e\_per\_m2: low - high}). From v4 on, the answer also reports its take-off and its benchmark on separate lines, so the two can be analysed apart. Coverage intervals are Wilson 95\% intervals.
+\textbf{Prompt and answer format.} Every request has three parts: a system prompt that sets the role; a shared context with an instruction to treat each building from scratch, the glossary of the 48 features and the task text; and the building's features, one \texttt{field: value} line per non-empty feature. The task text defines the enclosure as the dataset classifies it and asks for the reasoning steps. The answer ends with the range on a fixed last line (\texttt{RANGE\_kgCO2e\_per\_m2: low - high}). From v4 on, the answer also reports its take-off and its benchmark on separate lines, so the two can be analysed apart. Coverage intervals are Wilson 95\% intervals.
 
-\textbf{One loop per prompt version.} Fig.~\ref{fig:method} shows the process. Each version is run, scored and diagnosed by reading its answers; then one thing changes. Two changes made the estimates worse and were dropped, so the next version started again from v1: method advice (v2) and whole papers in the context (documents). Two worked: literature numbers at the decision step (v3) and weighing the take-off against a benchmark by building type (v4). The literature lane shows what each version took from published sources, the analyses lane what it took from our own diagnosis.
+\textbf{One loop per prompt version.} Fig.~\ref{fig:method} shows the process: each version is run, scored and diagnosed from its answers, and then one thing changes. Two changes made the estimates worse, method advice (v2) and whole papers in the context (documents), so we dropped them and started the next version again from v1. Two changes worked: literature numbers at the step where the model decides (v3), and weighing that take-off against a benchmark by building type (v4). In the figure, the upper lane shows what each version took from published sources and the lower lane what it took from our own analyses.
 
-\textbf{Metrics.} Besides coverage we report the median $|\log(\text{est}/\text{ref})|$, the bias (geometric mean of est/ref), the log--log slope of estimate on reference (1 means no pull toward the average) and the run-to-run coefficient of variation (CV). Paired tests are McNemar on hits and Wilcoxon signed-rank on the $|\log|$ error.
+\textbf{Metrics.} Besides coverage, we report the median $|\log(\text{est}/\text{ref})|$, the bias (the geometric mean of est/ref), the log--log slope of estimate on reference (a slope of 1 means no pull toward the average) and the run-to-run coefficient of variation (CV). To compare two prompts on the same buildings we use McNemar's test on hits and the Wilcoxon signed-rank test on the $|\log|$ error.
 
 
 \section{Why the Plain Prompt Fails}
 \label{sec:error}
-With a plain prompt (v1), 20.5\% of the held-out estimates are hits (19.5\%), fewer than with one constant for every building (28.4\%). The bias is 0.75, and 63\% of all buildings are underestimated beyond the band. Reading the 876 answers shows that the errors are structured:
+With a plain prompt (v1), only 20.5\% of the held-out estimates are hits (19.5\%). Guessing one constant for every building does better, at 28.4\%. The model mostly underestimates: the bias is 0.75, and 63\% of all buildings fall below the band. Reading the 876 answers shows that these errors follow four patterns:
 \begin{itemize}[itemsep=1pt,topsep=3pt]
-\item \emph{Compression.} The log--log slope of estimate on reference is 0.46: the model pulls every building toward about 55~\coe{} (Fig.~\ref{fig:scatter}), so light enclosures are overestimated and heavy ones underestimated (0.28$\times$ above 200~\coe{}). The 20 largest errors, all underestimates, carry 68\% of the squared error.
-\item \emph{Geometry over material.} The envelope-to-floor ratio correlates 0.62 with the log estimate but only 0.39 with the log reference. What the model misses is the carbon per m$^2$ of envelope, which correlates $-0.79$ with the log error and is set by assembly and material choices. No feature describes the wall assembly.
-\item \emph{HFC-blown XPS is never considered.} Only 0.6\% of answers mention XPS, and none mention blowing agents, although XPS is 15.5\% of all enclosure carbon. Removing XPS from the reference raises the median ratio from 0.72 to 0.84, so XPS explains about half of the bias.
-\item \emph{Insulation and geometry gaps.} Buildings with XPS are estimated at 0.66 of the reference and cold zones at 0.65; XPS occurs in 65--68\% of zone 5A/5B projects but only 26--33\% of zone 3B/3C projects. Buildings without a reported envelope area sit at 0.63 (Fig.~\ref{fig:failure}).
+\item \emph{Compression.} The model pulls every building toward about 55~\coe{}, so the log--log slope of estimate on reference is only 0.46 (Fig.~\ref{fig:scatter}). Light enclosures are overestimated and heavy ones underestimated: above 200~\coe{}, estimates are 0.28 times the reference. The 20 largest errors, all underestimates, carry 68\% of the squared error.
+\item \emph{Geometry over material.} The estimates follow the envelope-to-floor ratio (correlation 0.62 with the log estimate) much more than the reference values do (0.39). What the model misses is the carbon per m$^2$ of envelope, which is set by assembly and material choices and correlates $-0.79$ with the log error. No feature describes the wall assembly.
+\item \emph{HFC-blown XPS is never considered.} Only 0.6\% of answers mention XPS and none mention blowing agents, although XPS is 15.5\% of all enclosure carbon. Without XPS in the reference, the median ratio of estimate to reference would rise from 0.72 to 0.84, so XPS explains about half of the bias.
+\item \emph{Gaps in insulation and geometry.} Buildings with XPS are estimated at 0.66 of the reference, and buildings in cold zones at 0.65, because XPS is common there: it occurs in 65--68\% of zone 5A/5B projects, against 26--33\% in zones 3B/3C. Buildings without a reported envelope area are estimated at 0.63 (Fig.~\ref{fig:failure}).
 \end{itemize}
-We added the held-out split when we saw that the revisions needed an unbiased test, and then re-ran the evaluation of every version on it: each diagnostic behind the prompt revisions, repeated on the 204 development buildings alone, replicates (slope 0.44; XPS 14.7\% of enclosure carbon, 0.66 against 0.77; envelope area 0.79 against 0.65), and every version is scored on the same 88 held-out buildings.
+We added the held-out split when we saw that the prompt revisions needed an unbiased test, and then re-ran the evaluation of every version on it. Every version is scored on the same 88 held-out buildings, and each diagnostic behind the revisions replicates on the 204 development buildings alone: the slope is 0.44, XPS is 14.7\% of enclosure carbon, buildings with and without XPS sit at 0.66 and 0.77, and buildings with and without a reported envelope area at 0.79 and 0.65.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{\posterdir/poster_failure_modes.png}
-\caption{Failure modes by version: median estimate/reference by group, 262 buildings without outliers. v1 underestimates every group, most where XPS is likely or the envelope area is missing; v3 removes the bias where its take-off has what it needs; v4 brings every group to 0.82--1.06.}
+\caption{Failure modes by version: median estimate/reference by group, for the 262 buildings without outliers. v1 underestimates every group, most where XPS is likely or the envelope area is missing. v3 removes the bias where its take-off has what it needs, and v4 brings every group to 0.82--1.06.}
 \label{fig:failure}
 \end{figure}
 
 \section{What Helped and What Did Not}
 \label{sec:iter}
-\textbf{Method advice made it worse (v2).} v2 matched the scope to the dataset, required a component take-off (areas, assemblies, intensities, total), named the high-carbon materials (HFC-blown XPS ``ten times or more'' the GWP of other insulation per unit of thermal resistance~\cite{alberta,vermont}; aluminum curtain wall at 100--200~\coe{}~\cite{oneclick,arup}), ruled out anchoring on a typical building and added a renovation rule. Coverage fell to 18.2\% (15.1\%), with significantly larger errors (Wilcoxon $p<0.0001$). The facts were repeated, not applied: XPS was named 50$\times$ more often, but 89\% of answers still assumed polyiso roofs, and the take-offs stayed light (66.8~\coe{} per m$^2$ of envelope against 86.7 in the reference).
+\textbf{Method advice made it worse (v2).} Our first revision gave the model advice on method. v2 matched the scope to the dataset and required a component take-off: areas, then assemblies, then intensities, then the total. It named the high-carbon materials, such as HFC-blown XPS at ``ten times or more'' the GWP of other insulation per unit of thermal resistance~\cite{alberta,vermont} and aluminum curtain wall at 100--200~\coe{}~\cite{oneclick,arup}. It also ruled out anchoring on a typical building and added a renovation rule. Coverage fell to 18.2\% (15.1\%), and the errors grew significantly (Wilcoxon $p<0.0001$). The model repeated the facts but did not apply them. It named XPS 50 times more often, yet 89\% of its answers still assumed polyiso roofs, and its take-offs stayed light: 66.8~\coe{} per m$^2$ of envelope, against 86.7 in the reference.
 
-\textbf{Whole papers in the context made it worse (documents).} We placed four envelope-focused documents in the context~\cite{rdh,clf2025,arup,ubc}, each truncated to 30k characters, with the v1 task text unchanged. Coverage fell to 15.9\% (15.8\%) and the median $|\log|$ error rose by 0.090 ($p<0.001$; Appendix~\ref{sec:domain}). The documents were read, since 22\% of answers cite them, but mostly to justify the low end of a range. They describe current low-carbon products (HFO-blown foam, recent EPD baselines, modern glazing), whereas the reference LCAs were modelled with the tool data of their assessment years; XPS mentions fell to zero.
+\textbf{Whole papers in the context made it worse (documents).} Next we placed four envelope-focused documents in the context~\cite{rdh,clf2025,arup,ubc}, each truncated to 30k characters, and left the v1 task text unchanged. Coverage fell to 15.9\% (15.8\%), and the median $|\log|$ error rose by 0.090 ($p<0.001$; Appendix~\ref{sec:domain}). The model did read the documents: 22\% of its answers cite them. But it used them mostly to justify the low end of a range. The documents describe current low-carbon products, such as HFO-blown foam, recent EPD baselines and modern glazing, whereas the reference LCAs were modelled with the tool data of their assessment years. Mentions of XPS fell to zero.
 
-\textbf{Literature distilled into numbers worked (v3).} A research subagent compiled A1--A3 intensities per m$^2$ of component from EPDs and industry baselines~\cite{clf2025,pci,kawneer,rdh}, excluding the reference dataset. v3 inserts this table at the step where the model chooses each number, notes that LCA tools of the period often modelled roofs with HFC-blown XPS, checks the result against about 50~\coe{} per m$^2$ of envelope, and drops v2's subtracting renovation rule (Appendix~\ref{app:v3}). Coverage rose to 26.1\% (25.0\%), the best of v1--v3 on every metric; the gain over v2 is significant ($p=0.002$). HFC-blown XPS is now considered in 96\% of answers for projects that contain it, and the estimate is unbiased where the take-off has what it needs: without XPS (0.99), with a reported envelope area (0.98) and in warm zones (0.95; Fig.~\ref{fig:failure}). The slope rises from 0.46 to 0.59 (Fig.~\ref{fig:scatter}).
+\textbf{Literature distilled into numbers worked (v3).} For v3, a research subagent compiled A1--A3 intensities per m$^2$ of component from EPDs and industry baselines~\cite{clf2025,pci,kawneer,rdh}, excluding the reference dataset. v3 inserts this table at the step where the model chooses each number. It also notes that LCA tools of the period often modelled roofs with HFC-blown XPS, checks the result against about 50~\coe{} per m$^2$ of envelope, and drops v2's subtracting renovation rule (Appendix~\ref{app:v3}). Coverage rose to 26.1\% (25.0\%), and v3 is the best of v1--v3 on every metric; its gain over v2 is significant ($p=0.002$). The model now considers HFC-blown XPS in 96\% of answers for projects that contain it. Where the take-off has what it needs, the estimate is unbiased: 0.99 without XPS, 0.98 with a reported envelope area and 0.95 in warm zones (Fig.~\ref{fig:failure}). The slope rises from 0.46 to 0.59 (Fig.~\ref{fig:scatter}).
 
-The same knowledge helps or hurts depending on its form. As advice or as whole documents the model repeats it; as a number at the step where it decides, the model applies it.
+So the same knowledge can help or hurt, depending on its form. Given as advice or as whole documents, the model repeats it; given as a number at the step where it decides, the model applies it.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{\posterdir/poster_scatter.png}
-\caption{Pulling the points onto the line: estimate against reference for v1, v3 and v4, the same 292 buildings in every panel (x = reference, y = that prompt's estimate; log scales). Coloured = inside $\pm$20\%, grey = outside; band = $\pm$20\% around the 1:1 line; black line = median per reference bin. v3's literature numbers bend the line toward the diagonal; v4 centres the cloud on it. Coverage and slope are for all 292 buildings.}
+\includegraphics[width=0.95\textwidth]{\posterdir/poster_scatter.png}
+\caption{Pulling the points onto the line. Each panel shows the same 292 buildings: reference value on the x-axis, that prompt's estimate on the y-axis (log scales). Coloured points lie inside $\pm$20\%, grey points outside; the band marks $\pm$20\% around the 1:1 line, and the black line is the median per reference bin. v3's literature numbers bend the line toward the diagonal, and v4 centres the cloud on it. Coverage and slope are for all 292 buildings.}
 \label{fig:scatter}
 \end{figure*}
 
 \section{What the Features Can Support}
 \label{sec:ceiling}
-Before revising the prompt again we asked how much any estimator can get from these features (\path{analysis/ceiling.py}; Appendix~\ref{app:ceiling}):
+Before revising the prompt again, we asked how much any estimator can get from these features (Table~\ref{tab:ceiling}; \path{analysis/ceiling.py}; Appendix~\ref{app:ceiling}). Three reference points answer this:
 \begin{itemize}[itemsep=1pt,topsep=3pt]
-\item \emph{One constant for every building} (85~\coe{}, the development median) covers 28.4\% of the held-out buildings (24.3\%). On the held-out buildings v1 and v3 were below it.
-\item \emph{Machine learning trained on this dataset} with all 48 features (random forest, gradient boosting) reaches 26--28\% in cross-validation on all buildings and 34\% on the cleaned set, a few points above the constant. Scored on its own training buildings it reaches 56--61\%, which is memorisation.
-\item \emph{Ten early-design inputs are as informative as all 48.} No feature set moved v3's $|\log|$ error by more than 0.020, against 0.137 for the change of prompt from v2 to v3 (Appendix~\ref{app:features}).
+\item \emph{One constant for every building} (85~\coe{}, the development median) covers 28.4\% of the held-out buildings (24.3\%). On the held-out buildings, both v1 and v3 fall below it.
+\item \emph{Machine learning trained on this dataset} with all 48 features (random forest, gradient boosting) reaches 26--28\% in cross-validation on all buildings and 34\% on the cleaned set, only a few points above the constant. Scored on its own training buildings it reaches 56--61\%, but that is memorisation.
+\item \emph{Ten early-design inputs are as informative as all 48.} No feature set changed v3's $|\log|$ error by more than 0.020, while changing the prompt from v2 to v3 changed it by 0.137 (Appendix~\ref{app:features}).
 \end{itemize}
-The features therefore support roughly 30--35\% coverage on unseen buildings. The missing information is the assembly: which wall, which glazing system, which insulation product. The 30 outliers add misses that no prompt can remove; every prompt places at most 5 of them within $\pm$20\%.
+These features therefore support roughly 30--35\% coverage on unseen buildings. What they lack is the assembly: which wall, which glazing system, which insulation product. The 30 outliers add misses that no prompt can remove; no prompt places more than 5 of them within $\pm$20\%.
 
-\textbf{Fitting the data does not get past it.} As an upper-bound check we also fitted the prompt's tables to the reference values themselves (v5, wb6; Appendix~\ref{sec:fit}). This raises the enclosure only from 32.2\% to 35.6\% of all 292 buildings, in-sample, and none of the other designs we simulated (steeper estimates, finer tables, typical ranges) came within reach of more. For the whole building the fitted prompt reaches 60.3\% in-sample but only 52.3\% of the held-out buildings, below the unfitted combination (56.8\%). No prompt design we tried does better than v4 and wb5 on unseen buildings; the information in the features sets the limit.
+\textbf{Fitting the data does not get past it.} As an upper-bound check, we also fitted the prompt's tables to the reference values themselves (v5 and wb6; Appendix~\ref{sec:fit}). For the enclosure this raises coverage only from 32.2\% to 35.6\% of all 292 buildings, in-sample, and the other designs we simulated (steeper estimates, finer tables, typical ranges) stayed within 2--3 points of that. For the whole building, the fitted prompt reaches 60.3\% in-sample but only 52.3\% of the held-out buildings, below the unfitted combination (56.8\%). No prompt design we tried beats v4 and wb5 on unseen buildings: the information in the features sets the limit.
 
 \begin{table}[t]
 \centering\footnotesize
-\caption{What the features can support: $\pm$20\% coverage of simple estimators. CV: 5-fold cross-validation, repeated.}
+\caption{What the features can support: $\pm$20\% coverage of simple estimators. CV: repeated 5-fold cross-validation.}
 \label{tab:ceiling}
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{lcc}
@@ -198,10 +198,10 @@ Prompt v3 & 25.0\% & 26.7\% \\
 
 \section{Prompt v4: Literature Take-off and Benchmark}
 \label{sec:v4}
-\textbf{Design.} v4 builds two estimates and gives them equal weight (full text in Appendix~\ref{app:v4}):
+\textbf{Design.} v4 asks the model for two estimates and weighs them equally (full text in Appendix~\ref{app:v4}):
 \begin{itemize}[itemsep=1pt,topsep=3pt]
-\item \emph{A, bottom-up (50\%).} The v3 take-off: areas, likely assemblies and component intensities from EPDs and industry baselines, now with 25 feature-keyed literature facts: assembly priors and wall and window ratios by use~\cite{pnnl}, the XPS rules~\cite{oneclickxps} and facade types~\cite{csa}.
-\item \emph{B, benchmark by building use (50\%).} Benchmarking by use is standard practice~\cite{clfbench}, but we found no independent source that gives enclosure values per m$^2$ of floor for each North American use. The published per-use values are analyses of this same dataset~\cite{clfcalc,clfbench}, so they include our test buildings. We therefore fill this gap with the median of the 181 cleaned development buildings (Table~\ref{tab:bench}). Where an independent value exists, it agrees: WBCSD and Arup's office cases give 84~\coe{} for A1--A5~\cite{wbcsd}, about 78 for A1--A3, against our 79.
+\item \emph{A, a bottom-up take-off (50\%).} As in v3, the model estimates areas, picks likely assemblies and applies component intensities from EPDs and industry baselines. v4 adds 25 literature facts keyed to the features: assembly priors and wall and window ratios by use~\cite{pnnl}, the XPS rules~\cite{oneclickxps} and facade types~\cite{csa}.
+\item \emph{B, a benchmark by building use (50\%).} Benchmarking by use is standard practice~\cite{clfbench}, but we found no independent source that gives enclosure values per m$^2$ of floor for each North American use. The published per-use values are analyses of this same dataset~\cite{clfcalc,clfbench}, so they include our test buildings. We therefore fill this gap with the median of the 181 cleaned development buildings (Table~\ref{tab:bench}). Where an independent value exists, it agrees: WBCSD and Arup's office cases give 84~\coe{} for A1--A5~\cite{wbcsd}, about 78 for A1--A3, close to our 79.
 \end{itemize}
 The model reports A and B and a range centred on $0.5A+0.5B$.
 
@@ -223,37 +223,35 @@ Laboratory & 17 & 95 & Other uses & 9 & 85 \\
 \end{tabular}
 \end{table}
 
-\textbf{An attention order for the features.} Inside the take-off the prompt ranks the features: envelope quantity first (envelope area or storeys, height and floor area; WWR), then assembly class (use, IBC type, structural system), then the insulation convention (climate, R-values, LCA software, assessment year, state). It tells the model to leave out the seismic, wind, grid, foundation, occupancy and code-year fields. In the random forest of Section~\ref{sec:ceiling}, use and structure are the most informative single groups, and no group changes the error by more than 0.02 when dropped.
+\textbf{An attention order for the features.} Inside the take-off, the prompt tells the model which features to look at first: the envelope quantity (envelope area, or storeys, height and floor area; and the WWR), then the assembly class (use, IBC type, structural system), then the insulation convention (climate, R-values, LCA software, assessment year, state). It tells the model to ignore the seismic, wind, grid, foundation, occupancy and code-year fields. In the random forest of Section~\ref{sec:ceiling}, use and structure are the most informative single groups, and dropping any one group changes the error by at most 0.02.
 
-\textbf{A rule for out-of-scope LCAs.} If \texttt{lca\_phys\_scope} has no enclosure, the model reports 8~\coe{} (the development median of such buildings is 7.6).
+\textbf{A rule for out-of-scope LCAs.} If \texttt{lca\_phys\_scope} shows that the LCA did not assess the enclosure, the model reports 8~\coe{}, close to the development median of such buildings (7.6).
 
-\textbf{Feature-keyed literature facts.} A research subagent compiled 25 fact cards, each tied to a feature the model sees, from sources independent of the ground-truth dataset (\path{references/feature_keyed_facts.md}). The prompt uses the ones that give a number at a decision step:
+\textbf{Feature-keyed literature facts.} A research subagent compiled 25 fact cards from sources independent of the reference dataset, each tied to a feature the model sees (\path{references/feature_keyed_facts.md}). The prompt uses those that give a number at a decision step:
 \begin{itemize}
-\item \emph{Geometry.} A reported thermal envelope area includes the ground slab. Typical envelope-to-floor ratios are 2.1 for one storey, 1.1 for 2--5, 0.7 for 6--10 and 0.4--0.5 above (medians of the features themselves); wall area per m$^2$ of floor is 0.2--0.5 by archetype~\cite{pnnl}.
-\item \emph{Assembly priors by use.} Schools, hospitals and hotels are mostly masonry veneer; large offices precast or curtain wall; warehouses metal panel or tilt-up; typical WWR by use~\cite{pnnl}.
-\item \emph{Insulation convention.} HFC-blown XPS was banned from 2021 in Canada and five US states and US-wide only from 2025; at R-30 legacy XPS is about 195 kgCO$_2$e per m$^2$ of roof against about 18 for low-GWP XPS~\cite{oneclickxps}.
+\item \emph{Geometry.} A reported thermal envelope area includes the ground slab. Typical envelope-to-floor ratios are 2.1 for one storey, 1.1 for 2--5 storeys, 0.7 for 6--10 and 0.4--0.5 above that (medians of the features themselves). Wall area per m$^2$ of floor is 0.2--0.5, depending on the archetype~\cite{pnnl}.
+\item \emph{Assembly priors by use.} Schools, hospitals and hotels are mostly masonry veneer; large offices precast or curtain wall; warehouses metal panel or tilt-up. Typical WWR is given by use~\cite{pnnl}.
+\item \emph{Insulation convention.} HFC-blown XPS was banned in Canada and five US states from 2021, but US-wide only from 2025. At R-30, legacy XPS is about 195~kgCO$_2$e per m$^2$ of roof, against about 18 for low-GWP XPS~\cite{oneclickxps}.
 \item \emph{Facade type.} Punched windows in panel cladding have about half the intensity of an all-curtain-wall facade (74 vs.\ 138 per m$^2$ in one same-tool comparison~\cite{csa}).
 \end{itemize}
-One card was left out because it describes a real building that may be among the 292. The 22 external sources are technical reports, regulations, LCA-tool data cards and trade articles, not peer-reviewed papers; the prompt draws on nine of them. One statement in the prompt, that offices above about 10 storeys usually have unitized curtain wall, was seen only in search snippets and is marked unverified in that file.
+\textbf{Where the numbers come from.} The literature supplies the component data: intensities, assembly priors, wall-area and WWR ratios, and the XPS rules. Typical values from the dataset fill only the gaps where we found no published number. Two come from the reference values of the development buildings: the benchmark by use and the value for LCAs that did not assess the enclosure (8~\coe{}). The third, the envelope-to-floor ratio by storey count, comes from the features. We chose the equal weights by cross-validation inside the development set, where any take-off weight between 0.3 and 0.7 gives 33--36\% (Appendix~\ref{app:weights}; Fig.~\ref{fig:v4}, right).
 
-\textbf{Where the numbers come from.} The literature supplies the component data: intensities, assembly priors, wall-area and WWR ratios, and the XPS rules. Typical values from the dataset fill only the gaps where we found no published number: the benchmark by use and the value for LCAs that did not assess the enclosure (8~\coe{}), both from the development buildings, and the envelope-to-floor ratio by storey count, taken from the features. The equal weights were chosen by cross-validation inside the development set, where any take-off weight between 0.3 and 0.7 gives 33--36\% (Appendix~\ref{app:weights}; Fig.~\ref{fig:v4}, right).
-
-\textbf{Results.} v4 covers 35.2\% of the held-out buildings (32.2\%; Table~\ref{tab:results}). It is the first prompt above the constant and level with machine learning trained on the dataset. On all 292 buildings the gain over v3 is significant (McNemar $p=0.035$; Wilcoxon on the $|\log|$ error $p<0.001$); on the 88 held-out buildings the gain over v1 is ($p=0.035$). The bias is gone (0.98), the run-to-run variation falls from 12.5\% to 5.3\%, and every one of the 876 answers reports a range centred on $0.5A+0.5B$.
+\textbf{Results.} v4 covers 35.2\% of the held-out buildings (32.2\%; Table~\ref{tab:results}). It is the first prompt to beat the constant, and it matches machine learning trained on the dataset. On all 292 buildings, its gain over v3 is significant (McNemar $p=0.035$; Wilcoxon on the $|\log|$ error, $p<0.001$). On the 88 held-out buildings, its gain over v1 is significant ($p=0.035$). The bias is gone (0.98), the run-to-run variation falls from 12.5\% to 5.3\%, and every one of the 876 answers reports a range centred on $0.5A+0.5B$.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.86\textwidth]{\figdir/fig_v4.pdf}
-\caption{Left: coverage of v1, v3 and v4 (95\% CI) against the constant and the cross-validated machine-learning ceiling, all 292 and cleaned 262 buildings. Right: coverage when v4's own two values are recombined with other weights.}
+\includegraphics[width=0.8\textwidth]{\figdir/fig_v4.pdf}
+\caption{Left: coverage of v1, v3 and v4 (95\% CI) against the constant and the cross-validated machine-learning ceiling, for all 292 and the cleaned 262 buildings. Right: coverage when v4's own two values are recombined with other weights.}
 \label{fig:v4}
 \end{figure*}
 
-\textbf{The combination is what works.} On the held-out buildings the take-off alone covers 25.0\% and the benchmark alone 25.0\%, both below the constant; their average covers 35.2\%. The 25 literature facts made the reasoning more specific (roof, slab and wall areas; cladding by use) but did not change the take-off's error ($p=0.65$). The gain comes from combining the two estimates.
+\textbf{The combination is what works.} On the held-out buildings, the take-off alone covers 25.0\% and the benchmark alone also 25.0\%, both below the constant. Their average covers 35.2\%. The 25 literature facts made the reasoning more specific, splitting roof, slab and wall areas and choosing cladding by use, but they did not change the take-off's error ($p=0.65$). The gain comes from combining the two estimates.
 
-\textbf{What it costs.} v4 leans on the building type, so it is more compressed than v3: the slope falls from 0.59 to 0.36 (Fig.~\ref{fig:scatter}), and buildings below 25~\coe{} are overestimated 2.7$\times$. v4 is the better estimator for a typical building and the worse one for an unusual building.
+\textbf{What it costs.} Because v4 leans on the building type, it is more compressed than v3. The slope falls from 0.59 to 0.36 (Fig.~\ref{fig:scatter}), and buildings below 25~\coe{} are overestimated 2.7 times. v4 is the better estimator for a typical building and the worse one for an unusual building.
 
 \begin{table*}[t]
 \centering\small
-\caption{Main results, enclosure A1--A3. Coverage: reference within estimate $\pm$20\%. Held-out: the 88 test buildings; cleaned: without the 30 outliers. Median $|\log|$ error, bias and CV are for all 292 buildings; the document condition was run once.}
+\caption{Main results for the enclosure (A1--A3). Coverage is the share of buildings whose reference lies within $\pm$20\% of the estimate. Held-out: the 88 test buildings; cleaned: without the 30 outliers. The median $|\log|$ error, bias and CV are for all 292 buildings. The document condition was run once.}
 \label{tab:results}
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{lcccccccc}
@@ -276,11 +274,11 @@ Machine learning, 48 features (CV) & -- & 26.0--28.4\% & 34.0\% & -- & & & & \\
 
 \section{Do the Answers Name the Right Materials?}
 \label{sec:hotspot}
-Does the model name the materials that dominate a building's enclosure carbon? The answers are prose, so we use a proxy. Each building's top-3 hotspots are the three largest of 11 design-level material categories in the reference; an answer counts as naming a category when it mentions the category (keyword match, \path{analysis/hotspot_agreement.py}). Excluding the 10 incomplete references:
+A good estimate should also point to the right materials. Since the answers are prose, we use a proxy. A building's top-3 hotspots are the three largest of 11 design-level material categories in its reference LCA, and an answer names a category when it mentions it (keyword match, \path{analysis/hotspot_agreement.py}). Leaving out the 10 incomplete references:
 \begin{itemize}
-\item v3 answers name the reference top-1 hotspot in 94.6\% of cases and recall 89.7\% of the top-3. Naming the same number of categories at random would give 60.5\%; v1 reaches 81.4\% and 77.1\%.
-\item The answers are building-specific. For the 80 buildings whose top-1 hotspot is not one of the three most common categories (insulation, glass, aluminum), v3 names the top-1 in 82.1\% of cases, where a constant typical-building guess scores 0\%.
-\item The answers are not a ranked shortlist: they name 6.7 categories on average, and their precision (41\%) is below that of the typical-building guess (60\%). A prompt meant for hotspot screening should ask for a ranked top-3 explicitly.
+\item v3's answers name the reference's top-1 hotspot in 94.6\% of cases and recall 89.7\% of the top-3. Naming the same number of categories at random would give 60.5\%; v1 reaches 81.4\% and 77.1\%.
+\item The answers are specific to the building. For the 80 buildings whose top-1 hotspot is not one of the three most common categories (insulation, glass, aluminum), v3 names it in 82.1\% of cases, while a constant typical-building guess scores 0\%.
+\item The answers are not a ranked shortlist. They name 6.7 categories on average, and their precision (41\%) is below that of the typical-building guess (60\%). A prompt meant for hotspot screening should explicitly ask for a ranked top-3.
 \end{itemize}
 
 
@@ -290,11 +288,11 @@ To test the approach on the whole-building A--C intensity, prompt wb5 combines t
 \[
 \text{FINAL} = 0.2\,A + 0.5\,M + 0.3\,B, \qquad M = \frac{\texttt{mass\_total}}{\text{floor area}} \times F .
 \]
-$A$ is the model's own estimate, element group by element group; $M$ is a mass route with a carbon factor $F$ per kg of material (0.37~kgCO$_2$e/kg for concrete, 0.49 for steel and 0.47 for wood structures); $B$ is a benchmark by building type (use and structural material). For example, a steel hospital with 39,350~t of material on 25,000~m$^2$ has 1,574~kg/m$^2$, so $M=771$; with $A=500$ and $B=521$, FINAL is 642~\coe{} against a reference of 722, a hit.
+Here $A$ is the model's own estimate, built element group by element group. $M$ is a mass route: the material mass per m$^2$ of floor times a carbon factor $F$ per kg (0.37~kgCO$_2$e/kg for concrete, 0.49 for steel and 0.47 for wood structures). $B$ is a benchmark by building type, that is, by use and structural material. For example, a steel hospital with 39,350~t of material on 25,000~m$^2$ has 1,574~kg/m$^2$, so $M=771$. With $A=500$ and $B=521$, FINAL is 642~\coe{}, against a reference of 722: a hit.
 
 \begin{table}[t]
 \centering\footnotesize
-\caption{Whole building A--C: coverage of the reference within estimate $\pm$20\% (wb5, one run). Held-out: tables refitted on the development buildings and the estimate recomputed from each answer's own $A$ (\texttt{analysis/wb\_heldout.py}). All 292: the tables printed in the prompt, fitted on all buildings. One constant: the development median (441) for held-out, the best constant (414) for all 292.}
+\caption{Whole building A--C: share of buildings whose reference lies within $\pm$20\% of the estimate (wb5, one run). Held-out: tables refitted on the development buildings, with the estimate recomputed from each answer's own $A$ (\texttt{analysis/wb\_heldout.py}). All 292: the tables printed in the prompt, fitted on all buildings. One constant: the development median (441) for the held-out buildings and the best constant (414) for all 292.}
 \label{tab:wb}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcc}
@@ -312,37 +310,37 @@ Random forest, 48 features (CV) & -- & 57.2\% \\
 \end{tabular}
 \end{table}
 
-\textbf{Results.} wb5 covers 56.8\% of the held-out buildings (53.4\%; Table~\ref{tab:wb}); the model's own estimate alone covers 46.6\% (44.5\%). As for the enclosure, the combination beats each of its parts. Every building is shown in Appendix~\ref{app:bands}.
+\textbf{Results.} wb5 covers 56.8\% of the held-out buildings (53.4\%; Table~\ref{tab:wb}), and the model's own estimate alone covers 46.6\% (44.5\%). As for the enclosure, the combination beats each of its parts. Appendix~\ref{app:bands} shows every building.
 
-\textbf{Why the whole building is easier.} Its values are less spread out (standard deviation of the log value 0.66, against 0.98 for the enclosure), and \texttt{mass\_total} nearly fixes the result: carbon per kg varies with a log standard deviation of only 0.46. The caveat is that \texttt{mass\_total} is the inventory mass of the reference LCA itself, so it is not known at early design. Fitting the tables more tightly does not help on unseen buildings (Section~\ref{sec:ceiling}).
+\textbf{Why the whole building is easier.} Whole-building values are less spread out: the standard deviation of the log value is 0.66, against 0.98 for the enclosure. And \texttt{mass\_total} nearly fixes the result, because carbon per kg varies with a log standard deviation of only 0.46. The caveat is that \texttt{mass\_total} is the inventory mass of the reference LCA itself, so it is not known at early design. Fitting the tables more tightly does not help on unseen buildings (Section~\ref{sec:ceiling}).
 
 \section{Discussion}
-\textbf{Form matters more than the amount of knowledge.} v2 and the documents gave the model more knowledge and made it worse; v3 gave it less text and made it better. The model repeated what it read but applied what it was given as a number at the step where it decides. A prompt for early-stage LCA should therefore carry a short sourced table at that step, together with explicit notes on the modelling conventions of the tools behind the reference values (here, HFC-blown XPS), rather than whole documents.
+\textbf{Form matters more than the amount of knowledge.} v2 and the documents gave the model more knowledge and made it worse; v3 gave it less text and made it better. The model repeated what it read, but it applied what it was given as a number at the step where it decides. A prompt for early-stage LCA should therefore carry a short sourced table at that step, with explicit notes on the modelling conventions of the tools behind the reference values (here, HFC-blown XPS), rather than whole documents.
 
-\textbf{The literature and the benchmark play different roles.} The literature says what is true of components and assemblies; the benchmark by building type says what is typical of buildings. Neither alone beats one constant on the held-out buildings, and together they reach the level of a trained model. The take-off brings building-specific information and noise; the benchmark removes the noise and, with it, some of the building-specific information; the average keeps enough of both.
+\textbf{The literature and the benchmark play different roles.} The literature says what is true of components and assemblies; the benchmark says what is typical of buildings. Neither alone beats one constant on the held-out buildings, but together they reach the level of a trained model. The take-off brings building-specific information along with noise. The benchmark removes the noise, and some of the specific information with it. Their average keeps enough of both.
 
-\textbf{What the LLM adds.} A trained model needs the dataset; the LLM needs a prompt and a ten-value benchmark table. It also explains every estimate: the take-off names areas, assemblies and intensities, and v3's answers name the reference's largest material in 94.6\% of cases (Section~\ref{sec:hotspot}). Its errors are therefore readable, which is how every revision in this study was found.
+\textbf{What the LLM adds.} A trained model needs the dataset; the LLM needs only a prompt and a ten-value benchmark table. It also explains every estimate. Its take-off names areas, assemblies and intensities, and v3's answers name the reference's largest material in 94.6\% of cases (Section~\ref{sec:hotspot}). Its errors can therefore be read, and that is how we found every revision in this study.
 
-\textbf{What would help next.} The remaining error is the assembly. Early-design feature sets that record the wall type, the glazing system and the insulation product, even coarsely, would give the take-off what it lacks. Reference datasets would gain from flagging LCAs that did not assess the enclosure or left the windows out: one value in ten in this dataset cannot be estimated from the features at all.
+\textbf{What would help next.} The remaining error lies in the assembly. Early-design feature sets that record the wall type, the glazing system and the insulation product, even coarsely, would give the take-off what it lacks. Reference datasets would also gain from flagging LCAs that did not assess the enclosure or left the windows out: one value in ten in this dataset cannot be estimated from the features at all.
 
 \section{Limitations}
 \begin{itemize}[itemsep=1pt,topsep=3pt]
-\item Answers in one task file share a context, so they are less independent than separate API calls; the results are specific to Claude Opus~5.5.
-\item The held-out split was added during the study. We re-ran the evaluation of every version on it, every finding behind the revisions replicates on the development buildings alone, and v4 was designed on them only; only a new set of buildings can rule out overfitting entirely.
+\item Answers in one task file share a context, so they are less independent than separate API calls. The results are specific to Claude Opus~5.5.
+\item We added the held-out split during the study. We re-ran the evaluation of every version on it, every finding behind the revisions replicates on the development buildings alone, and v4 was designed on them only. Still, only a new set of buildings can rule out overfitting entirely.
 \item Half of a v4 estimate is a benchmark from the same building stock; on another stock the benchmark would have to be refitted.
-\item The whole-building prompt relies on \texttt{mass\_total}, which is not known at early design, and was run once.
+\item The whole-building prompt was run once, and it relies on \texttt{mass\_total}, which is not known at early design.
 \item Coverage rewards estimates near the centre of the distribution, so it should be read against one constant.
-\item With 88 held-out buildings only large differences are significant; the document condition and the feature study used one run each.
-\item Reference quality is uneven, the unit is per m$^2$ of floor area, and hotspot agreement (Appendix~\ref{sec:hotspot}) uses a mention-based proxy.
+\item With 88 held-out buildings, only large differences are significant, and the document condition and the feature study used one run each.
+\item Reference quality is uneven, the unit is per m$^2$ of floor area, and the hotspot agreement (Section~\ref{sec:hotspot}) uses a mention-based proxy.
 \end{itemize}
 
 \section{Conclusion}
-Can an LLM estimate the embodied carbon of a building enclosure from early-design features? Yes, with the right prompt. Our final prompt, v4, places 35.2\% of the held-out buildings within $\pm$20\% of the reference LCA (32.2\% of all 292), against 20.5\% for a plain prompt, 28.4\% for one constant and 26--34\% for machine learning trained on the dataset, and every estimate comes with a readable take-off. For the whole building, a similar prompt that also uses the inventory mass covers 56.8\% of the held-out buildings (53.4\% of all 292).
+Can an LLM estimate the embodied carbon of a building enclosure from early-design features? Yes, with the right prompt. Our final prompt, v4, places 35.2\% of the held-out buildings within $\pm$20\% of the reference LCA (32.2\% of all 292). A plain prompt reaches 20.5\%, one constant 28.4\%, and machine learning trained on the dataset 26--34\%. Every v4 estimate also comes with a readable take-off. For the whole building, a similar prompt that also uses the inventory mass covers 56.8\% of the held-out buildings (53.4\% of all 292).
 
 Three lessons led there:
 \begin{itemize}[itemsep=1pt,topsep=3pt]
-\item \emph{Errors are structured}: compression toward a typical value and blind spots for specific high-carbon materials. Reading the model's reasoning locates them.
-\item \emph{Literature works when distilled} into numbers at the step where the model decides, not as whole papers or advice in the context.
+\item \emph{The errors are structured.} The model compresses every building toward a typical value and overlooks specific high-carbon materials. Reading its reasoning shows where.
+\item \emph{Literature works when it is distilled} into numbers at the step where the model decides, not when it is given as whole papers or advice.
 \item \emph{The features set a ceiling} near a third for the enclosure. Weighing the model's literature take-off against a benchmark by building type is what reaches it.
 \end{itemize}
 The price is compression: v4 is better for typical buildings than for unusual ones. What holds the estimate back is the information, not the model: early-design features do not describe the wall assemblies. Further progress depends on giving the model that information.
@@ -484,6 +482,8 @@ The rules overlap; together they flag 30 buildings (10.3\%). The cleaned set has
 
 \subsection{v4 in detail}
 \label{app:v4detail}
+\textbf{The literature facts.} We left out one card because it describes a real building that may be among the 292. The 22 external sources are technical reports, regulations, LCA-tool data cards and trade articles rather than peer-reviewed papers, and the prompt draws on nine of them. One statement in the prompt, that offices above about 10 storeys usually have unitized curtain wall, was seen only in search snippets and is marked as unverified in that file.
+
 \textbf{The model followed the rule.} All 876 answers report a range centred on $0.5A+0.5B$. The out-of-scope rule was applied in 41 answers, 39 of them correctly (all 13 out-of-scope buildings in all three runs).
 
 \subsection{Choosing v4's weights}

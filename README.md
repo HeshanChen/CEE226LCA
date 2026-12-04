@@ -11,7 +11,7 @@ It started from the course reference code, [eunicehjung/CEE226-BuildingLCA-LLM](
 | Deliverable | File |
 |---|---|
 | **Final prompt** (v4, enclosure A1–A3; plus wb5, whole building A–C) | [`report/final_prompt.md`](report/final_prompt.md) |
-| Paper (ICML-style, all prompts in the appendix) | [`report/latex/main.pdf`](report/latex/main.pdf) |
+| Paper (ICML-style, all prompts in the appendix) | [`report/latex/CEE226_Group8_Final_Report.pdf`](report/latex/CEE226_Group8_Final_Report.pdf) |
 | Reports | [`report/report.md`](report/report.md) / [`report/report.pdf`](report/report.pdf) (English), [`report/report_zh.md`](report/report_zh.md) / [`report/report_zh.pdf`](report/report_zh.pdf) (中文) |
 | Poster (3 columns) and the printed prompt sheet | [`report/poster/poster.pptx`](report/poster/poster.pptx) / [`poster.pdf`](report/poster/poster.pdf); prompts: [`prompt_handout.pdf`](report/poster/prompt_handout.pdf) |
 | Weekly updates | [`report/weekly/`](report/weekly/) |
@@ -105,7 +105,7 @@ python summarize_run.py 20261104_baseline-innate
 
 ## Report
 
-**[`report/report.md`](report/report.md)** (English) / **[`report/report_zh.md`](report/report_zh.md)** (中文) covers the data, setup, baseline, error analysis (why the model under- and overestimates), prompts v2 and v3, the envelope-document condition, the held-out evaluation, the feature study, the outlier and ceiling analysis, and the final prompt v4 (literature take-off + benchmark by building type). The paper is [`report/latex/main.pdf`](report/latex/main.pdf). The final prompt is in [`report/appendix_prompts.md`](report/appendix_prompts.md), generated from `experiment_config.py`.
+**[`report/report.md`](report/report.md)** (English) / **[`report/report_zh.md`](report/report_zh.md)** (中文) covers the data, setup, baseline, error analysis (why the model under- and overestimates), prompts v2 and v3, the envelope-document condition, the held-out evaluation, the feature study, the outlier and ceiling analysis, and the final prompt v4 (literature take-off + benchmark by building type). The paper is [`report/latex/CEE226_Group8_Final_Report.pdf`](report/latex/CEE226_Group8_Final_Report.pdf). The final prompt is in [`report/appendix_prompts.md`](report/appendix_prompts.md), generated from `experiment_config.py`.
 
 ## Experiment log
 
