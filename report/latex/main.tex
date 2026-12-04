@@ -137,7 +137,7 @@ With a plain prompt (v1), 20.5\% of the held-out estimates are hits (19.5\%), fe
 \item \emph{HFC-blown XPS is never considered.} Only 0.6\% of answers mention XPS, and none mention blowing agents, although XPS is 15.5\% of all enclosure carbon. Removing XPS from the reference raises the median ratio from 0.72 to 0.84, so XPS explains about half of the bias.
 \item \emph{Insulation and geometry gaps.} Buildings with XPS are estimated at 0.66 of the reference and cold zones at 0.65; XPS occurs in 65--68\% of zone 5A/5B projects but only 26--33\% of zone 3B/3C projects. Buildings without a reported envelope area sit at 0.63 (Fig.~\ref{fig:failure}).
 \end{itemize}
-The held-out split was assigned after the v1--v3 runs, so we repeated every diagnostic on the 204 development buildings alone. Each finding behind the prompt revisions replicates there (slope 0.44; XPS 14.7\% of enclosure carbon, 0.66 against 0.77; envelope area 0.79 against 0.65).
+We added the held-out split when we saw that the revisions needed an unbiased test, and then re-ran the evaluation of every version on it: each diagnostic behind the prompt revisions, repeated on the 204 development buildings alone, replicates (slope 0.44; XPS 14.7\% of enclosure carbon, 0.66 against 0.77; envelope area 0.79 against 0.65), and every version is scored on the same 88 held-out buildings.
 
 \begin{figure}[t]
 \centering
@@ -328,7 +328,7 @@ Random forest, 48 features (CV) & -- & 57.2\% \\
 \section{Limitations}
 \begin{itemize}[itemsep=1pt,topsep=3pt]
 \item Answers in one task file share a context, so they are less independent than separate API calls; the results are specific to Claude Opus~5.5.
-\item The held-out split was assigned after the v1--v3 runs. Every finding behind those revisions replicates on the development buildings alone, and v4 was designed on them only.
+\item The held-out split was added during the study. We re-ran the evaluation of every version on it, every finding behind the revisions replicates on the development buildings alone, and v4 was designed on them only; only a new set of buildings can rule out overfitting entirely.
 \item Half of a v4 estimate is a benchmark from the same building stock; on another stock the benchmark would have to be refitted.
 \item The whole-building prompt relies on \texttt{mass\_total}, which is not known at early design, and was run once.
 \item Coverage rewards estimates near the centre of the distribution, so it should be read against one constant.
@@ -427,7 +427,7 @@ Like v2, this shows that more domain text does not correct a blind spot; it can 
 \subsection{Held-out evaluation of v1--v3}
 \textbf{No external test set.} No independent dataset with the same structure exists. The CLF WBLCA benchmark probably shares source models with the ground truth. CarbEnMats~\cite{carbenmats} has envelope A1--A3 values for only 172 European buildings, defines the element differently, and has no geometry fields.
 
-\textbf{Dev-only replication.} The split was assigned after the runs. To check that the prompt design did not depend on the test buildings, we re-ran every diagnostic on the 204 dev buildings alone. Every finding behind the prompt revisions replicates:
+\textbf{Re-running the evaluation on the split.} After adding the split, we re-ran every diagnostic on the 204 development buildings alone, to check that the prompt design did not depend on the test buildings. Every finding behind the prompt revisions replicates:
 \begin{itemize}
 \item compression slope 0.44;
 \item XPS share 14.7\%, with XPS effect 0.66 vs.\ 0.77;

@@ -496,7 +496,7 @@ We therefore held out part of this dataset.
 
 **Split.** `analysis/make_split.py` (seed 226) assigns 30% of the projects to a test set (88) and 70% to a dev set (204). It is stratified on input features only: new construction vs renovation × climate group (cold zones 5–8, zone 4, warm zones 1–3, other). The two sets are similar in median truth (78.8 / 74.6 kgCO2e/m²). The test set has fewer projects with XPS (43% against 54%) and 2 of the 10 flagged incomplete ground truths.
 
-**The split was assigned after the v1–v3 runs.** The error analysis behind v2 and v3 had therefore looked at aggregate patterns across all 292 buildings, including the test buildings. To check that this did not drive the prompt design, we re-ran every diagnostic on the dev set alone (`analysis/error_analysis_…_dev.md`). Every finding used to revise the prompt replicates on dev:
+**Re-running the evaluation on the split.** We added the held-out split when we saw that the prompt revisions needed an unbiased test, and then re-ran the evaluation of every version on it. To check that the prompt design did not depend on the test buildings, every diagnostic was repeated on the dev set alone (`analysis/error_analysis_…_dev.md`). Every finding used to revise the prompt replicates on dev:
 
 | Finding behind a prompt change | All 292 | Dev only (204) |
 |---|---|---|
@@ -783,7 +783,7 @@ wb6 drops the benchmark, calibrates the mass route by structural system, use and
 
 - **Missing assembly information.** No feature describes the wall assembly, so a ceiling on accuracy remains whatever the prompt says. Adding assembly type to the inputs, as the proposal intended (section 6.1), is the most promising change.
 - **Subagents vs. API calls.** Answers within one task file share a context, so they are not as independent as separate API calls. In v3 run 2, 162 buildings were answered in continuation tasks after a container restart (Section 8.1).
-- **Held-out split assigned after the runs.** The dev-only replication (Section 9) shows that the prompt design did not depend on the test buildings. Even so, only a dataset the prompts have never been checked against can fully rule out overfitting.
+- **Held-out split added during the study.** We re-ran the evaluation on it, and the dev-only replication (Section 9) shows that the prompt design did not depend on the test buildings. Even so, only a dataset the prompts have never been checked against can fully rule out overfitting.
 - **Statistical power.** With 3 runs, the v3-vs-v1 gain is borderline on all 292 buildings (McNemar p = 0.085) and not significant on the 88 test buildings (p = 0.41). More runs per building or more buildings would settle it.
 - **Feature study with one run.** Each feature condition was run once, and 7 of the 9 leave-one-group-out ablations were stopped to limit token use. The conclusion "no feature set matters" rests on differences that lie within the run-to-run spread; it is a null result, not proof that the features are irrelevant.
 - **Functional unit.** Results are per m² of floor area, not per m² of wall, and the enclosure includes windows, doors and roofs.

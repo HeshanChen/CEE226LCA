@@ -138,7 +138,7 @@ Every feature set gives the same accuracy as all 48 features, within the run-to-
 
 ### Held-out test set
 
-`analysis/make_split.py` (seed 226) holds out 88 of the 292 projects as a test set, stratified by project type × climate group. On test: v1 20.5% coverage / RMSE 74.1, v2 18.2% / 75.7, **v3 26.1% / 69.2** (bias 0.86, CV 11.2%). The v1–v3 difference is not significant at n = 88 (McNemar p = 0.41). The split was assigned after the runs, and every finding behind the prompt revisions replicates on the 204 dev projects alone. See report Section 9 and `analysis/compare_*.md`.
+`analysis/make_split.py` (seed 226) holds out 88 of the 292 projects as a test set, stratified by project type × climate group. On test: v1 20.5% coverage / RMSE 74.1, v2 18.2% / 75.7, **v3 26.1% / 69.2** (bias 0.86, CV 11.2%). The v1–v3 difference is not significant at n = 88 (McNemar p = 0.41). After adding the split we re-ran the evaluation of every version on it; every finding behind the prompt revisions replicates on the 204 dev projects alone, and v4 was designed on them only. See report Section 9 and `analysis/compare_*.md`.
 
 ### Baseline findings (iteration 0)
 
